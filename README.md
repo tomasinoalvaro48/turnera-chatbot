@@ -20,7 +20,9 @@ La arquitectura se divide en cuatro bloques, con Chatwoot como el componente cen
 
 **Servidor Backend *proyecto-turnos*:** Desarrollado a medida (Python) para manejar la lógica de negocio. Se conecta a Chatwoot bajo la figura de "Agent Bot". Recibe los mensajes entrantes desde Chatwoot, procesa la intención del usuario y determina si debe responder automáticamente o derivar al humano.
 
-**Google Calendar API:** Base de datos y motor de reservas. El backend se autentica mediante una *Service Account* para consultar disponibilidad de horarios en tiempo real y registrar los nuevos eventos (turnos).
+**Google Calendar API:** Base de datos de los turnos. El backend se autentica mediante una *Service Account* para consultar disponibilidad de horarios y registrar los nuevos turnos.
+
+**Google Sheets API:** Se utiliza como base del conocimiento e interfaz para información referida al negocio y al Dueño.
 
 ## Flujo Básico
 
@@ -42,6 +44,6 @@ Si el cliente solicita hablar con una persona, o si el bot falla en la comprensi
 1. El Servidor Backend detecta el error o la intención de "hablar con un humano".
 2. El servidor detiene su procesamiento automático y envía una petición a la API de Chatwoot para cambiar el estado de la conversación (asignándola al agente humano).
 3. Chatwoot envía una notificación push a la aplicación móvil del peluquero.
-4. El peluquero abre la app, lee la conversación y responde directamente tecleando desde su teléfono.
+4. El peluquero abre la app, lee la conversación y responde directamente desde su teléfono.
 
 *Nota: Mientras el peluquero responda dentro de la ventana de 24 horas desde el último mensaje del cliente, la comunicación es de texto libre y sin costo de plataforma.*
