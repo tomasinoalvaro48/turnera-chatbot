@@ -6,15 +6,20 @@ y de la regla de negocio RN01 (docs/requirements.md).
 El caso de uso se prueba con un fake del CalendarPort: nunca se llama a Google
 Calendar ni a Chatwoot. Ver docs/testing-strategy.md (Fase 1) y la regla 10 de
 docs/architecture.md.
+
+Zona horaria: los turnos son tz-aware en America/Argentina/Buenos_Aires.
 """
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from core.domain.errors import HorarioOcupadoError
 from core.domain.turno import Turno
 from core.use_cases.registrar_turno import RegistrarTurno
+
+ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
 MENSAJE_CONFIRMACION = "Turno registrado"
 MENSAJE_HORARIO_OCUPADO = "Ese horario ya está ocupado"
@@ -35,13 +40,18 @@ class FakeCalendarPort:
         self.turnos_guardados.append(turno)
 
 
+def a_las(hora: int, minuto: int, dia: int = 13) -> datetime:
+    """Datetime tz-aware del 13/11/2026, la fecha de los ejemplos del .feature."""
+    return datetime(2026, 11, dia, hora, minuto, tzinfo=ZONA)
+
+
 def un_turno(**cambios):
     """Turno valido por defecto; cada test cambia solo lo que necesita."""
     datos = {
         "nombre": "Alvaro",
         "telefono": "3402666666",
-        "hora_inicio": datetime(2026, 11, 13, 15, 0),
-        "hora_fin": datetime(2026, 11, 13, 15, 30),
+        "hora_inicio": a_las(15, 0),
+        "hora_fin": a_las(15, 30),
     }
     datos.update(cambios)
     return Turno(**datos)
@@ -79,16 +89,8 @@ def test_falla_cuando_el_horario_ya_esta_ocupado_y_no_registra_nada():
 
 
 def test_registra_un_turno_consecutivo_a_otro_ya_confirmado():
-    turno_previo = un_turno(
-        nombre="Alvaro",
-        hora_inicio=datetime(2026, 11, 13, 15, 30),
-        hora_fin=datetime(2026, 11, 13, 16, 0),
-    )
-    turno_siguiente = un_turno(
-        nombre="Bruno",
-        hora_inicio=datetime(2026, 11, 13, 16, 0),
-        hora_fin=datetime(2026, 11, 13, 16, 30),
-    )
+    turno_previo = un_turno(nombre="Alvaro", hora_inicio=a_las(15, 30), hora_fin=a_las(16, 0))
+    turno_siguiente = un_turno(nombre="Bruno", hora_inicio=a_las(16, 0), hora_fin=a_las(16, 30))
     calendar = FakeCalendarPort([turno_previo])
 
     resultado = RegistrarTurno(calendar).ejecutar(turno_siguiente)

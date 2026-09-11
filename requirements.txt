@@ -1,0 +1,4 @@
+# Dependencias de ejecucion.
+# tzdata: en Windows no hay base IANA del sistema, y zoneinfo la necesita para
+# resolver America/Argentina/Buenos_Aires (docs/requirements.md, zona_horaria).
+tzdata==2026.3

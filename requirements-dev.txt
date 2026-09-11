@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Dependencias de desarrollo y testing.
+pytest==9.1.1

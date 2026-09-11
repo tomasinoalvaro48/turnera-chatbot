@@ -19,6 +19,8 @@ turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
 
 cliente = nombre_cli + telefono_cli
 
+zona_horaria: zona horaria del negocio, fijada en America/Argentina/Buenos_Aires (variable TIMEZONE del .env). Todos los datetime del dominio son tz-aware: el Core no conoce el nombre de la zona, solo exige que el datetime la traiga. La zona concreta la inyecta el adapter.
+
 ## Reglas de Negocio
 
 RN01

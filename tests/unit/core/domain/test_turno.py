@@ -9,16 +9,26 @@ Ver docs/testing-strategy.md (Fase 1: tests unitarios del Core).
 Modelo de datos: la fecha no es un campo propio. El turno se define por
 hora_inicio / hora_fin (datetime) y `fecha` se deriva de hora_inicio, para no
 tener dos fuentes de verdad que puedan quedar incoherentes.
+
+Zona horaria: el negocio opera en America/Argentina/Buenos_Aires. El dominio
+exige datetimes tz-aware, pero no conoce el nombre de la zona: eso lo inyecta el
+adapter desde la variable TIMEZONE.
 """
 
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from core.domain.errors import TurnoInvalidoError
 from core.domain.turno import Turno
 
-FECHA = date(2026, 11, 13)
+ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
+
+
+def a_las(hora: int, minuto: int, dia: int = 13) -> datetime:
+    """Datetime tz-aware del 13/11/2026, la fecha de los ejemplos del .feature."""
+    return datetime(2026, 11, dia, hora, minuto, tzinfo=ZONA)
 
 
 def un_turno(**cambios):
@@ -26,8 +36,8 @@ def un_turno(**cambios):
     datos = {
         "nombre": "Alvaro",
         "telefono": "3402666666",
-        "hora_inicio": datetime(2026, 11, 13, 15, 0),
-        "hora_fin": datetime(2026, 11, 13, 15, 30),
+        "hora_inicio": a_las(15, 0),
+        "hora_fin": a_las(15, 30),
     }
     datos.update(cambios)
     return Turno(**datos)
@@ -42,14 +52,14 @@ def test_un_turno_valido_expone_los_datos_de_la_solicitud():
 
     assert turno.nombre == "Alvaro"
     assert turno.telefono == "3402666666"
-    assert turno.hora_inicio == datetime(2026, 11, 13, 15, 0)
-    assert turno.hora_fin == datetime(2026, 11, 13, 15, 30)
+    assert turno.hora_inicio == a_las(15, 0)
+    assert turno.hora_fin == a_las(15, 30)
 
 
 def test_la_fecha_del_turno_se_deriva_del_inicio():
     turno = un_turno(
-        hora_inicio=datetime(2027, 1, 4, 9, 30),
-        hora_fin=datetime(2027, 1, 4, 10, 0),
+        hora_inicio=datetime(2027, 1, 4, 9, 30, tzinfo=ZONA),
+        hora_fin=datetime(2027, 1, 4, 10, 0, tzinfo=ZONA),
     )
 
     assert turno.fecha == date(2027, 1, 4)
@@ -72,16 +82,25 @@ def test_dos_turnos_en_el_mismo_horario_se_solapan():
 
 
 def test_dos_turnos_consecutivos_no_se_solapan():
-    turno_previo = un_turno(
-        hora_inicio=datetime(2026, 11, 13, 15, 30),
-        hora_fin=datetime(2026, 11, 13, 16, 0),
-    )
-    turno_siguiente = un_turno(
-        hora_inicio=datetime(2026, 11, 13, 16, 0),
-        hora_fin=datetime(2026, 11, 13, 16, 30),
-    )
+    turno_previo = un_turno(hora_inicio=a_las(15, 30), hora_fin=a_las(16, 0))
+    turno_siguiente = un_turno(hora_inicio=a_las(16, 0), hora_fin=a_las(16, 30))
 
     assert turno_siguiente.se_solapa_con(turno_previo) is False
+
+
+# Zona horaria (docs/requirements.md): un turno sin zona horaria es ambiguo.
+
+
+def test_un_turno_sin_zona_horaria_no_puede_existir():
+    with pytest.raises(TurnoInvalidoError) as error:
+        Turno(
+            nombre="Alvaro",
+            telefono="3402666666",
+            hora_inicio=datetime(2026, 11, 13, 15, 0),
+            hora_fin=datetime(2026, 11, 13, 15, 30),
+        )
+
+    assert str(error.value) == "El turno debe incluir zona horaria"
 
 
 # Esquema del escenario: El cliente intenta registrar un turno con datos invalidos
@@ -91,17 +110,17 @@ def test_dos_turnos_consecutivos_no_se_solapan():
 @pytest.mark.parametrize(
     ("nombre", "hora_inicio", "hora_fin", "mensaje_error"),
     [
-        ("", datetime(2026, 11, 13, 15, 0), datetime(2026, 11, 13, 15, 30), "El nombre es obligatorio"),
+        ("", a_las(15, 0), a_las(15, 30), "El nombre es obligatorio"),
         (
             "Alvaro",
-            datetime(2026, 11, 13, 15, 30),
-            datetime(2026, 11, 13, 15, 0),
+            a_las(15, 30),
+            a_las(15, 0),
             "La hora de fin debe ser posterior al inicio",
         ),
         (
             "Alvaro",
-            datetime(2026, 11, 13, 15, 0),
-            datetime(2026, 11, 13, 15, 0),
+            a_las(15, 0),
+            a_las(15, 0),
             "La hora de fin debe ser posterior al inicio",
         ),
     ],
