@@ -19,6 +19,19 @@ turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
 
 cliente = nombre_cli + telefono_cli
 
+## Reglas de Negocio
+
+RN01
+La franja_horaria de un turno se trata como un intervalo semiabierto `[hora_inicio, hora_fin)`.
+Dos turnos se superponen solo si sus franjas se pisan: `turno_a.hora_inicio < turno_b.hora_fin` y `turno_b.hora_inicio < turno_a.hora_fin`.
+
+Consecuencia: un turno que termina exactamente cuando otro comienza NO se superpone.
+Ejemplo de dos turnos válidos el mismo día:
+- turno A: 13/11/2026 15:30 → 16:00
+- turno B: 13/11/2026 16:00 → 16:30
+
+Ambos pueden registrarse. En cambio, 15:00 → 15:30 contra 15:00 → 15:30 sí se superpone.
+
 ## Requerimientos FUNCIONALES:
 
 RF01
