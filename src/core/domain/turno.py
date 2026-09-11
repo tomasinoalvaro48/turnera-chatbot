@@ -11,6 +11,7 @@ from core.domain.errors import TurnoInvalidoError
 
 MENSAJE_NOMBRE_OBLIGATORIO = "El nombre es obligatorio"
 MENSAJE_HORA_FIN_INVALIDA = "La hora de fin debe ser posterior al inicio"
+MENSAJE_TURNO_SIN_ZONA = "El turno debe incluir zona horaria"
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,10 @@ class Turno:
     hora_fin: datetime
 
     def __post_init__(self) -> None:
+        # Un datetime naive no dice a que hora del mundo ocurre el turno, asi que
+        # ninguna comparacion posterior seria confiable.
+        if self.hora_inicio.tzinfo is None or self.hora_fin.tzinfo is None:
+            raise TurnoInvalidoError(MENSAJE_TURNO_SIN_ZONA)
         if not self.nombre.strip():
             raise TurnoInvalidoError(MENSAJE_NOMBRE_OBLIGATORIO)
         if self.hora_fin <= self.hora_inicio:
