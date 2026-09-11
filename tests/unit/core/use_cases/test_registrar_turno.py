@@ -183,3 +183,26 @@ def test_falla_cuando_la_hora_del_turno_de_hoy_ya_paso():
 
     assert str(error.value) == MENSAJE_FECHA_ANTERIOR
     assert calendar.turnos_guardados == []
+
+
+# TRIANGULATE: el turno nocturno del dia anterior no puede bloquear la noche del
+# dia siguiente. La busqueda en fecha - 1 dia (RN02) no debe dar falsos positivos.
+
+
+def test_registra_un_turno_tarde_en_el_dia_siguiente_al_nocturno():
+    turno_nocturno = un_turno(
+        nombre="Alvaro",
+        hora_inicio=a_las(23, 45),
+        hora_fin=a_las(0, 30, dia=14),
+    )
+    turno_de_la_noche_siguiente = un_turno(
+        nombre="Bruno",
+        hora_inicio=a_las(22, 0, dia=14),
+        hora_fin=a_las(23, 0, dia=14),
+    )
+    calendar = FakeCalendarPort([turno_nocturno])
+
+    resultado = un_registrador(calendar).ejecutar(turno_de_la_noche_siguiente)
+
+    assert resultado == MENSAJE_CONFIRMACION
+    assert calendar.turnos_guardados == [turno_de_la_noche_siguiente]

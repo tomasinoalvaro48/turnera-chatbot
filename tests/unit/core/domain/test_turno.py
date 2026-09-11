@@ -148,3 +148,40 @@ def test_un_turno_con_datos_invalidos_no_puede_existir(nombre, hora_inicio, hora
         un_turno(nombre=nombre, hora_inicio=hora_inicio, hora_fin=hora_fin)
 
     assert str(error.value) == mensaje_error
+
+
+# TRIANGULATE: bordes de RN01 que el codigo ya resolvia sin que estuvieran
+# especificados en el .feature.
+
+
+@pytest.mark.parametrize(
+    ("franja_a", "franja_b", "se_solapan"),
+    [
+        (((14, 0), (18, 0)), ((15, 0), (15, 30)), True),
+        (((15, 0), (15, 30)), ((14, 0), (18, 0)), True),
+        (((15, 0), (15, 30)), ((15, 15), (15, 45)), True),
+        (((15, 0), (15, 30)), ((14, 0), (14, 30)), False),
+        (((15, 0), (15, 30)), ((15, 45), (16, 15)), False),
+    ],
+    ids=["franja-contenida", "franja-que-contiene", "parcial", "anterior-sin-tocarse", "posterior-con-hueco"],
+)
+def test_solapamiento_en_los_bordes(franja_a, franja_b, se_solapan):
+    (inicio_a, fin_a), (inicio_b, fin_b) = franja_a, franja_b
+    turno_a = un_turno(hora_inicio=a_las(*inicio_a), hora_fin=a_las(*fin_a))
+    turno_b = un_turno(hora_inicio=a_las(*inicio_b), hora_fin=a_las(*fin_b))
+
+    assert turno_a.se_solapa_con(turno_b) is se_solapan
+
+
+def test_la_misma_hora_en_otro_dia_no_se_solapa():
+    turno_de_hoy = un_turno(hora_inicio=a_las(15, 0), hora_fin=a_las(15, 30))
+    turno_de_manana = un_turno(hora_inicio=a_las(15, 0, dia=14), hora_fin=a_las(15, 30, dia=14))
+
+    assert turno_de_manana.se_solapa_con(turno_de_hoy) is False
+
+
+def test_un_nombre_con_solo_espacios_no_es_un_nombre_valido():
+    with pytest.raises(TurnoInvalidoError) as error:
+        un_turno(nombre="   ")
+
+    assert str(error.value) == "El nombre es obligatorio"
