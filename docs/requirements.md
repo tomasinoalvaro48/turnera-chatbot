@@ -34,6 +34,13 @@ Ejemplo de dos turnos válidos el mismo día:
 
 Ambos pueden registrarse. En cambio, 15:00 → 15:30 contra 15:00 → 15:30 sí se superpone.
 
+RN02
+Un turno puede cruzar la medianoche: fecha_turno es la fecha de hora_inicio, aunque hora_fin caiga en el día siguiente.
+Ejemplo: un turno del 13/11/2026 de 23:45 a 00:30 pertenece al 13/11/2026.
+
+Consecuencia: al verificar la disponibilidad de una fecha hay que mirar también los turnos del día anterior, porque uno que arrancó 23:45 sigue ocupando la franja de las 00:15.
+Ejemplo de superposición entre días: el turno 13/11/2026 23:45 → 14/11/2026 00:30 y el turno 14/11/2026 00:15 → 01:00 se superponen, y el segundo se rechaza con "Ese horario ya está ocupado".
+
 ## Requerimientos FUNCIONALES:
 
 RF01

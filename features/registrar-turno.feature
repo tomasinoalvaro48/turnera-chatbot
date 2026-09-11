@@ -28,3 +28,10 @@ Ejemplos:
     | nombre | inicio | fin   | mensaje_error                               |
     |(vacío) | 15:00  | 15:30 | El nombre es obligatorio                    |
     | Alvaro | 15:30  | 15:00 | La hora de fin debe ser posterior al inicio |
+
+Escenario: El cliente intenta registrar un turno que se superpone con uno que cruza la medianoche
+    Dado que existe un turno confirmado el 13/11/2026 de 23:45 a 00:30 del 14/11/2026
+    Y un nuevo turno con fecha 14/11/2026, nombre Bruno, hora de inicio 00:15 y hora de fin 01:00
+    Cuando el cliente confirma el turno
+    Entonces no se registra el turno
+    Y se ve el mensaje "Ese horario ya está ocupado"

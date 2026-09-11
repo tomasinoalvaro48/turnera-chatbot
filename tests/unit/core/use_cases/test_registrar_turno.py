@@ -97,3 +97,46 @@ def test_registra_un_turno_consecutivo_a_otro_ya_confirmado():
 
     assert resultado == MENSAJE_CONFIRMACION
     assert calendar.turnos_guardados == [turno_siguiente]
+
+
+# Escenario: El cliente intenta registrar un turno que se superpone con uno que
+# cruza la medianoche (RN02, docs/requirements.md).
+
+
+def test_falla_cuando_un_turno_del_dia_anterior_cruza_la_medianoche():
+    turno_nocturno = un_turno(
+        nombre="Alvaro",
+        hora_inicio=a_las(23, 45),
+        hora_fin=a_las(0, 30, dia=14),
+    )
+    nuevo_turno = un_turno(
+        nombre="Bruno",
+        hora_inicio=a_las(0, 15, dia=14),
+        hora_fin=a_las(1, 0, dia=14),
+    )
+    calendar = FakeCalendarPort([turno_nocturno])
+
+    with pytest.raises(HorarioOcupadoError) as error:
+        RegistrarTurno(calendar).ejecutar(nuevo_turno)
+
+    assert str(error.value) == MENSAJE_HORARIO_OCUPADO
+    assert calendar.turnos_guardados == []
+
+
+def test_registra_un_turno_de_madrugada_que_arranca_cuando_termina_el_nocturno():
+    turno_nocturno = un_turno(
+        nombre="Alvaro",
+        hora_inicio=a_las(23, 45),
+        hora_fin=a_las(0, 30, dia=14),
+    )
+    nuevo_turno = un_turno(
+        nombre="Bruno",
+        hora_inicio=a_las(0, 30, dia=14),
+        hora_fin=a_las(1, 0, dia=14),
+    )
+    calendar = FakeCalendarPort([turno_nocturno])
+
+    resultado = RegistrarTurno(calendar).ejecutar(nuevo_turno)
+
+    assert resultado == MENSAJE_CONFIRMACION
+    assert calendar.turnos_guardados == [nuevo_turno]

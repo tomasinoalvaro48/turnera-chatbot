@@ -88,6 +88,23 @@ def test_dos_turnos_consecutivos_no_se_solapan():
     assert turno_siguiente.se_solapa_con(turno_previo) is False
 
 
+# RN02 (docs/requirements.md): un turno puede cruzar la medianoche, y su fecha es
+# la del inicio.
+
+
+def test_la_fecha_de_un_turno_que_cruza_la_medianoche_es_la_del_inicio():
+    turno_nocturno = un_turno(hora_inicio=a_las(23, 45), hora_fin=a_las(0, 30, dia=14))
+
+    assert turno_nocturno.fecha == date(2026, 11, 13)
+
+
+def test_un_turno_que_cruza_la_medianoche_se_solapa_con_el_del_dia_siguiente():
+    turno_nocturno = un_turno(hora_inicio=a_las(23, 45), hora_fin=a_las(0, 30, dia=14))
+    turno_de_madrugada = un_turno(hora_inicio=a_las(0, 15, dia=14), hora_fin=a_las(1, 0, dia=14))
+
+    assert turno_de_madrugada.se_solapa_con(turno_nocturno) is True
+
+
 # Zona horaria (docs/requirements.md): un turno sin zona horaria es ambiguo.
 
 
