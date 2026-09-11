@@ -11,6 +11,7 @@ Así contamos con 3 Puertos (Ports) que se encargarán de distintas tareas:
 2. *calendar_port.py*: integración con la capa de persistencia de datos de los turnos en calendario (Google Calendar).
 3. *config_port.py*: integración con la capa de persistencia de datos varios y configuración del sistema (Google Sheets).
 
+```
 /proyecto-turnos
     ├── /docs
     |     ├── architecture.md        # Explicación de la arquitectura
@@ -28,6 +29,7 @@ Así contamos con 3 Puertos (Ports) que se encargarán de distintas tareas:
     │     └── main.py                # Arranque de la aplicación
     |
     └── .env
+```
 
 Las reglas son: 
 1. El Core (Dominio) debe contener solo las reglas de negocio, no debe contener lógica de FastAPI, Google Calendar o WhatsApp. 

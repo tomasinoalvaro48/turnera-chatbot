@@ -1,4 +1,5 @@
 # Local Pi runtime state
 .atl/
 
+.venv
 .env

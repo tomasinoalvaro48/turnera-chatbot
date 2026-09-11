@@ -2,6 +2,23 @@
 
 Actores: Dueño del negocio (Dueño) y cliente que reserva el turno (Cliente).
 
+## Diccionario de datos
+franja_horaria = hora_inicio + hora_fin
+
+hora_inicio: hora de inicio de una jornada de trabajo de 1 día.
+
+hora_fin: hora de fin de una jornada de trabajo de 1 día.
+
+duracion_turno: entero positivo indicando minutos que durará el turno.
+
+mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
+
+dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc).
+
+turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
+
+cliente = nombre_cli + telefono_cli
+
 ## Requerimientos FUNCIONALES:
 
 RF01
@@ -83,19 +100,4 @@ Informar al peluquero 15 min antes del turno del cliente el nombre de este media
 RNF10
 Registrar datos simples que el Dueño edita frecuentemente mediante un Google Sheets. Este google sheets va a estar vinculado al servidor.
 
-## Diccionario de datos
-franja_horaria = hora_inicio + hora_fin
 
-hora_inicio: hora de inicio de una jornada de trabajo de 1 día.
-
-hora_fin: hora de fin de una jornada de trabajo de 1 día.
-
-duracion_turno: entero positivo indicando minutos que durará el turno.
-
-mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
-
-dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc).
-
-turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
-
-cliente = nombre_cli + telefono_cli
