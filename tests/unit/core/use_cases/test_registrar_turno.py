@@ -7,65 +7,21 @@ El caso de uso se prueba con fakes del CalendarPort y del ClockPort: nunca se
 llama a Google Calendar, a Chatwoot ni al reloj del sistema. Ver
 docs/testing-strategy.md (Fase 1) y la regla 10 de docs/architecture.md.
 
-Zona horaria: los turnos son tz-aware en America/Argentina/Buenos_Aires.
+Los mensajes de la especificacion se afirman como literales propios de este
+archivo, no importados del Core: si importara las constantes de produccion, el
+test verifiaria que el codigo coincide consigo mismo.
 """
 
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
 import pytest
+from configuracion_global.dobles import FakeCalendarPort, FakeClock
+from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.errors import HorarioOcupadoError, TurnoEnElPasadoError
-from core.domain.turno import Turno
 from core.use_cases.registrar_turno import RegistrarTurno
-
-ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
 
 MENSAJE_CONFIRMACION = "Turno registrado"
 MENSAJE_HORARIO_OCUPADO = "Ese horario ya está ocupado"
 MENSAJE_FECHA_ANTERIOR = "No se puede registrar un turno con fecha anterior a hoy"
-
-
-class FakeCalendarPort:
-    """Doble de prueba en memoria del CalendarPort."""
-
-    def __init__(self, turnos_confirmados=None):
-        self._turnos = list(turnos_confirmados or [])
-        self.turnos_guardados = []
-
-    def listar_turnos(self, fecha):
-        return [turno for turno in self._turnos if turno.fecha == fecha]
-
-    def guardar_turno(self, turno):
-        self._turnos.append(turno)
-        self.turnos_guardados.append(turno)
-
-
-class FakeClock:
-    """Doble de prueba del ClockPort: devuelve siempre el mismo instante."""
-
-    def __init__(self, ahora):
-        self._ahora = ahora
-
-    def ahora(self):
-        return self._ahora
-
-
-def a_las(hora: int, minuto: int, dia: int = 13) -> datetime:
-    """Datetime tz-aware del 13/11/2026, la fecha de los ejemplos del .feature."""
-    return datetime(2026, 11, dia, hora, minuto, tzinfo=ZONA)
-
-
-def un_turno(**cambios):
-    """Turno valido por defecto; cada test cambia solo lo que necesita."""
-    datos = {
-        "nombre": "Alvaro",
-        "telefono": "3402666666",
-        "hora_inicio": a_las(15, 0),
-        "hora_fin": a_las(15, 30),
-    }
-    datos.update(cambios)
-    return Turno(**datos)
 
 
 def un_registrador(calendar, ahora=None):

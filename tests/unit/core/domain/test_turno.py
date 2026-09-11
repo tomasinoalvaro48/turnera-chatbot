@@ -19,28 +19,10 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from configuracion_global.turnos import ZONA, a_las, un_turno
 
 from core.domain.errors import TurnoInvalidoError
 from core.domain.turno import Turno
-
-ZONA = ZoneInfo("America/Argentina/Buenos_Aires")
-
-
-def a_las(hora: int, minuto: int, dia: int = 13) -> datetime:
-    """Datetime tz-aware del 13/11/2026, la fecha de los ejemplos del .feature."""
-    return datetime(2026, 11, dia, hora, minuto, tzinfo=ZONA)
-
-
-def un_turno(**cambios):
-    """Turno valido por defecto; cada test cambia solo lo que necesita."""
-    datos = {
-        "nombre": "Alvaro",
-        "telefono": "3402666666",
-        "hora_inicio": a_las(15, 0),
-        "hora_fin": a_las(15, 30),
-    }
-    datos.update(cambios)
-    return Turno(**datos)
 
 
 # Escenario: El cliente registra un turno con horario disponible
