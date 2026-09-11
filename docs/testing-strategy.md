@@ -26,7 +26,7 @@ El desarrollo de los tests guía la programación.
 *   Cuándo: Antes de escribir cualquier línea de código de producción.
 *   Cómo: Se aplicará *Specification by Example (SBE)* y *Test-Driven Development (TDD)*.
 *   Flujo:
-    1. El desarrollador (o agente de IA) lee los escenarios *GIVEN-WHEN-THEN* detallados en el archivo correspondiente dentro del directorio `/features/`.
+    1. El desarrollador (o agente de IA) lee los escenarios *GIVEN-WHEN-THEN* detallados en el archivo correspondiente dentro del directorio `/features`.
     2. Utilizando esos ejemplos como directiva, se programan los tests unitarios primero (Fase RED).
     3. Una vez que el test falla y se ha registrado el commit correspondiente, se desarrolla el código mínimo de producción para que pase (Fase GREEN).
     4. Se completa el ciclo aplicando TRIANGULATE y REFACTOR.
@@ -39,7 +39,9 @@ El desarrollo de los tests guía la programación.
 
 ```text
 /proyecto
-    ├── /src                 # Código fuente
+    ├── /src
+    ├── /docs
+    ├── /features
     └── /tests               # Pruebas automatizadas
         │
         ├── configuracion_global # Fixtures globales de testing, mocks, clientes de prueba, etc.

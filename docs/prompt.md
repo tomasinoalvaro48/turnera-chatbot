@@ -1,11 +1,13 @@
 # RED
 
-Actúa como desarrollador senior en Python bajo Arquitectura Hexagonal y TDD estricto. Vamos a comenzar a desarrollar una nueva funcionalidad basada en la especificación SBE (Specification by Example).
+Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-flow.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md
 
-Por favor, sigue estrictamente este plan de acción:
+Trabajamos en Python bajo Arquitectura Hexagonal y TDD estricto. Vamos a comenzar a desarrollar una nueva funcionalidad basada en la especificación SBE (Specification by Example).
+
+Sigue estrictamente:
 
 1. Utiliza tu herramienta de lectura para leer y asimilar la documentación de arquitectura (`/docs/architecture.md`), el flujo de git (`/docs/git-flow.md`) y el archivo de especificación de la feature ubicado en:
-   `/features/NOMBRE_DE_LA_FEATURE.md`.
+   `/features/NOMBRE_DE_LA_FEATURE.feature`.
 
 2. Crea y muévete a una nueva rama aislada para esta tarea (nunca se trabaja directamente en `main` o `master`).
 
