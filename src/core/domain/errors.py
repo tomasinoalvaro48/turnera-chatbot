@@ -11,3 +11,7 @@ class TurnoInvalidoError(Exception):
 
 class HorarioOcupadoError(Exception):
     """Ya existe un turno confirmado que se superpone con la franja pedida."""
+
+
+class TurnoEnElPasadoError(Exception):
+    """Se intento registrar un turno cuya fecha y hora ya pasaron (RF06)."""
