@@ -35,3 +35,10 @@ Escenario: El cliente intenta registrar un turno que se superpone con uno que cr
     Cuando el cliente confirma el turno
     Entonces no se registra el turno
     Y se ve el mensaje "Ese horario ya está ocupado"
+
+Escenario: El cliente intenta registrar un turno con fecha anterior a hoy
+    Dado que hoy es 14/11/2026
+    Y un turno con fecha 13/11/2026, nombre Alvaro, hora de inicio 15:00 y hora de fin 15:30
+    Cuando el cliente confirma el turno
+    Entonces no se registra el turno
+    Y se ve el mensaje "No se puede registrar un turno con fecha anterior a hoy"

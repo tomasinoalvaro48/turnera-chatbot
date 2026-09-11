@@ -41,6 +41,12 @@ Ejemplo: un turno del 13/11/2026 de 23:45 a 00:30 pertenece al 13/11/2026.
 Consecuencia: al verificar la disponibilidad de una fecha hay que mirar también los turnos del día anterior, porque uno que arrancó 23:45 sigue ocupando la franja de las 00:15.
 Ejemplo de superposición entre días: el turno 13/11/2026 23:45 → 14/11/2026 00:30 y el turno 14/11/2026 00:15 → 01:00 se superponen, y el segundo se rechaza con "Ese horario ya está ocupado".
 
+RN03
+No se puede registrar un turno cuya fecha y hora de inicio sean anteriores al momento actual (RF06).
+El momento actual lo aporta un ClockPort inyectado: el Core nunca lee el reloj del sistema por su cuenta.
+
+Ejemplo: si hoy es 14/11/2026, un turno del 13/11/2026 de 15:00 a 15:30 se rechaza con "No se puede registrar un turno con fecha anterior a hoy".
+
 ## Requerimientos FUNCIONALES:
 
 RF01
