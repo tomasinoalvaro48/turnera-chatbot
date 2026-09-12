@@ -33,8 +33,12 @@ Los marcadores de fase aplican a los commits de tipo `[test]`. El commit de la f
 | `[feat] - registrar-turno - implementa entidad turno y caso de uso` | código mínimo de producción |
 | `[test] - registrar-turno - TRIANGULATE solapamiento de turnos que abarcan la franja pedida` | casos borde |
 
+## Reglas
+
 Para realizar cambios grandes o nuevas features, vamos a utilizar las skills gentle-ai-branch-pr (para preparar PRs vinculados a issues) o gentle-ai-chained-pr (para dividir cambios demasiado grandes en cadenas de PRs).
 
 Yo voy a ser quien va a dar la directiva exacta de cuándo realizar push a la rama main o master de los cambios (aprobando las correspondientes PRs).
 
 El agente nunca va a trabajar directamente en main o master. Va a crear ramas para cada nueva característica o refactor. Solo tiene permitido hacer push directo hacia sus propias ramas aisladas.
+
+Las nuevas ramas deben estar publicadas en remoto. Una vez se finalizó una etapa de trabajo y hubo un stop por parte del agente se debe realizar un push de los commits realizados.
