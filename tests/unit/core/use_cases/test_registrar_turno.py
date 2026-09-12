@@ -21,7 +21,7 @@ from core.use_cases.registrar_turno import RegistrarTurno
 
 MENSAJE_CONFIRMACION = "Turno registrado"
 MENSAJE_HORARIO_OCUPADO = "Ese horario ya está ocupado"
-MENSAJE_FECHA_ANTERIOR = "No se puede registrar un turno con fecha anterior a hoy"
+MENSAJE_TURNO_EN_EL_PASADO = "No se puede registrar un turno en un horario ya pasado"
 
 
 def un_registrador(calendar, ahora=None):
@@ -125,7 +125,7 @@ def test_falla_cuando_la_fecha_del_turno_es_anterior_a_hoy():
     with pytest.raises(TurnoEnElPasadoError) as error:
         un_registrador(calendar, ahora=a_las(8, 0, dia=14)).ejecutar(turno_ayer)
 
-    assert str(error.value) == MENSAJE_FECHA_ANTERIOR
+    assert str(error.value) == MENSAJE_TURNO_EN_EL_PASADO
     assert calendar.turnos_guardados == []
 
 
@@ -137,7 +137,7 @@ def test_falla_cuando_la_hora_del_turno_de_hoy_ya_paso():
     with pytest.raises(TurnoEnElPasadoError) as error:
         un_registrador(calendar, ahora=a_las(18, 0)).ejecutar(turno_de_la_tarde)
 
-    assert str(error.value) == MENSAJE_FECHA_ANTERIOR
+    assert str(error.value) == MENSAJE_TURNO_EN_EL_PASADO
     assert calendar.turnos_guardados == []
 
 

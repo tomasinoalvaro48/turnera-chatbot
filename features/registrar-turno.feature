@@ -41,4 +41,11 @@ Escenario: El cliente intenta registrar un turno con fecha anterior a hoy
     Y un turno con fecha 13/11/2026, nombre Alvaro, hora de inicio 15:00 y hora de fin 15:30
     Cuando el cliente confirma el turno
     Entonces no se registra el turno
-    Y se ve el mensaje "No se puede registrar un turno con fecha anterior a hoy"
+    Y se ve el mensaje "No se puede registrar un turno en un horario ya pasado"
+
+Escenario: El cliente intenta registrar un turno para hoy en un horario que ya pasó
+    Dado que hoy es 14/11/2026 y ya son las 18:00
+    Y un turno con fecha 14/11/2026, nombre Alvaro, hora de inicio 15:00 y hora de fin 15:30
+    Cuando el cliente confirma el turno
+    Entonces no se registra el turno
+    Y se ve el mensaje "No se puede registrar un turno en un horario ya pasado"

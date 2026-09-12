@@ -45,7 +45,8 @@ RN03
 No se puede registrar un turno cuya fecha y hora de inicio sean anteriores al momento actual (RF06).
 El momento actual lo aporta un ClockPort inyectado: el Core nunca lee el reloj del sistema por su cuenta.
 
-Ejemplo: si hoy es 14/11/2026, un turno del 13/11/2026 de 15:00 a 15:30 se rechaza con "No se puede registrar un turno con fecha anterior a hoy".
+Ejemplo de fecha: si hoy es 14/11/2026, un turno del 13/11/2026 de 15:00 a 15:30 se rechaza con "No se puede registrar un turno en un horario ya pasado".
+Ejemplo de hora: si hoy es 14/11/2026 y ya son las 18:00, un turno de ese mismo día de 15:00 a 15:30 se rechaza con el mismo mensaje.
 
 ## Requerimientos FUNCIONALES:
 
