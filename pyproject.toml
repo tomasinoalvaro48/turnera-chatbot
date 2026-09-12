@@ -1,0 +1,29 @@
+# Configuracion del proyecto (PEP 621).
+#
+# Este repo NO se instala como paquete: el Core se importa desde src/ y pytest
+# resuelve esa ruta con `pythonpath` (ver docs/architecture.md). Instalar
+# `core` e `infrastructure` en site-packages expondria nombres genericos y
+# podria chocar con otras librerias del entorno.
+#
+# Dependencias:
+#   uv sync                       # runtime + dev
+#   pip install tzdata pytest     # sin uv (pip >= 25.1 acepta --group dev)
+
+[project]
+name = "proyecto-turnos"
+version = "0.1.0"
+description = "Turnos por WhatsApp: arquitectura hexagonal, TDD y SBE"
+requires-python = ">=3.11"
+dependencies = [
+    # En Windows no hay base IANA del sistema y zoneinfo la necesita para
+    # resolver America/Argentina/Buenos_Aires (docs/requirements.md).
+    "tzdata==2026.3",
+]
+
+[dependency-groups]
+dev = ["pytest==9.1.1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
