@@ -33,7 +33,43 @@ Los marcadores de fase aplican a los commits de tipo `[test]`. El commit de la f
 | `[feat] - registrar-turno - implementa entidad turno y caso de uso` | código mínimo de producción |
 | `[test] - registrar-turno - TRIANGULATE solapamiento de turnos que abarcan la franja pedida` | casos borde |
 
-## Reglas
+## Ramas
+
+Utilizaremos Git Flow, donde tenemos dos ramas "permanentes":
+
+1. main: solo código en producción.
+2. release: cuando tenemos suficientes features acumuladas para lanzar.
+3. develop: rama de integración, donde nacen las features y se acumulan cambios antes de un release.
+
+Las features nacen de develop, no de main. 
+
+*feat/nombre_feature* nace de develop y vuelve a develop. Cada feature nueva:
+``` Bash
+git checkout develop
+git pull
+git checkout -b feat/registrar-turno
+```
+
+Cuando termina, se mergea a develop (vía PR):
+``` Bash
+git checkout develop
+git merge --no-ff feat/registrar-turno
+```
+
+*release/x.y.z* nace de develop (cuando tenemos suficientes features acumuladas para lanzar) y vuelve a main y develop. Si se tiene que modificar algo, acá solo se hacen ajustes finales, bugfixes menores, actualización de versión (no features nuevas).
+
+``` Bash
+git checkout develop
+git checkout -b release/1.2.0
+# ajustes finales...
+git checkout main
+git merge --no-ff release/1.2.0
+git tag v1.2.0
+git checkout develop
+git merge --no-ff release/1.2.0
+```
+
+## Reglas generales
 
 Para realizar cambios grandes o nuevas features, vamos a utilizar las skills gentle-ai-branch-pr (para preparar PRs vinculados a issues) o gentle-ai-chained-pr (para dividir cambios demasiado grandes en cadenas de PRs).
 
