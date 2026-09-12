@@ -14,7 +14,7 @@ from core.ports.clock_port import ClockPort
 
 MENSAJE_TURNO_REGISTRADO = "Turno registrado"
 MENSAJE_HORARIO_OCUPADO = "Ese horario ya está ocupado"
-MENSAJE_FECHA_ANTERIOR = "No se puede registrar un turno con fecha anterior a hoy"
+MENSAJE_TURNO_EN_EL_PASADO = "No se puede registrar un turno en un horario ya pasado"
 
 
 class RegistrarTurno:
@@ -31,7 +31,7 @@ class RegistrarTurno:
         HorarioOcupadoError si otro turno ya ocupa esa franja (RN01, RN02).
         """
         if turno.hora_inicio < self._clock.ahora():
-            raise TurnoEnElPasadoError(MENSAJE_FECHA_ANTERIOR)
+            raise TurnoEnElPasadoError(MENSAJE_TURNO_EN_EL_PASADO)
 
         if self._hay_superposicion(turno):
             raise HorarioOcupadoError(MENSAJE_HORARIO_OCUPADO)
