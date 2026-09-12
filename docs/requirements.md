@@ -11,9 +11,11 @@ hora_fin: hora de fin de una jornada de trabajo de 1 día.
 
 duracion_turno: entero positivo indicando minutos que durará el turno.
 
-mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
-
 dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc).
+
+jornada_laboral = 1{franja_horaria}n + duracion_turno + dias_habiles
+
+mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
 
 turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
 
