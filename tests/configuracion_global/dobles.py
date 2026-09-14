@@ -20,8 +20,29 @@ class FakeCalendarPort:
         self.turnos_guardados.append(turno)
 
 
+class FakeAgendaPort:
+    """Doble de prueba en memoria del AgendaPort.
+
+    Se construye con la Agenda inicial de forma explicita: asi este modulo no
+    importa la entidad de dominio y los tests de otras features siguen
+    colectando mientras la Agenda todavia no existe.
+    """
+
+    def __init__(self, agenda):
+        self._agenda = agenda
+        self.agendas_guardadas = []
+
+    def obtener_agenda(self):
+        return self._agenda
+
+    def guardar_agenda(self, agenda):
+        self._agenda = agenda
+        self.agendas_guardadas.append(agenda)
+
+
 class FakeClock:
     """Doble de prueba del ClockPort: devuelve siempre el mismo instante."""
+
 
     def __init__(self, ahora):
         self._ahora = ahora
