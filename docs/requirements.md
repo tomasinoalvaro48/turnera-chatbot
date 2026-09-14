@@ -11,9 +11,11 @@ hora_fin: hora de fin de una jornada de trabajo de 1 día.
 
 duracion_turno: entero positivo indicando minutos que durará el turno.
 
-dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc).
+dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc), los días son números enteros de 0-6 respectivamente.
 
 jornada_laboral = 1{franja_horaria}n + duracion_turno + dias_habiles
+
+dia_no_laboral = fecha + motivo
 
 mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
 
@@ -131,4 +133,5 @@ Informar al peluquero 15 min antes del turno del cliente el nombre de este media
 RNF10
 Registrar datos simples que el Dueño edita frecuentemente mediante un Google Sheets. Este google sheets va a estar vinculado al servidor.
 
-
+RNF11
+Las franjas no viven aisladas; pertenecen a la entidad Agenda. La entidad Agenda contiene los Dias No Laborales y las Jornadas De Trabajo. Al agregar una nueva Franja Horaria a una jornada específica, la entidad contenedora debe validar que no haya colisiones con las franjas existentes.
