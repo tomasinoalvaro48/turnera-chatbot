@@ -2,15 +2,19 @@
 
 Decisión: en lugar de Chatwoot Cloud —cuya API requiere plan pago—, Chatwoot corre en un servidor propio. La API REST es la misma que consume el adapter `ChatwootMessaging` (RNF06, RNF07) y el webhook sigue siendo el punto de entrada del sistema (RNF01).
 
-Los comandos y las variables de esta guía salen de los archivos oficiales del repo de Chatwoot (`docker-compose.production.yaml`, `.env.example`, `docker/entrypoints/rails.sh`) y de <https://www.chatwoot.com/docs/self-hosted/deployment/docker>. Los pasos marcados **verificar** dependen de la versión de la interfaz y hay que confirmarlos en la instancia.
+**La definición de la instancia vive en su propio repo privado: [chatwoot-selfhost](https://github.com/tomasinoalvaro48/chatwoot-selfhost)**, hermano de este proyecto: compose pineado, `Caddyfile`, scripts de backup y runbook. Este documento es la guía; ese repo es la fuente de verdad de la configuración.
 
-## 0. Tres decisiones antes de empezar
+Los comandos y las variables salen de los archivos oficiales del repo de Chatwoot (`docker-compose.production.yaml`, `.env.example`, `docker/entrypoints/rails.sh`) y de <https://www.chatwoot.com/docs/self-hosted/deployment/docker>. Los pasos marcados **verificar** dependen de la versión de la interfaz y hay que confirmarlos en la instancia.
 
-| Decisión | Opciones | Recomendación |
-| --- | --- | --- |
-| Dónde corre | Un VPS con dominio público, o tu máquina para probar | VPS: Meta necesita alcanzar el webhook por HTTPS con certificado válido |
-| Edición | `chatwoot/chatwoot:latest` (trae features de Enterprise en prueba) o `chatwoot/chatwoot:foss` (Community) | `foss` si no vas a pagar licencia |
-| Con qué token habla el backend | Token de usuario (perfil) o Agent Bot | Empezar con el token de usuario; el Agent Bot se evalúa en S4b |
+## 0. Decisiones (ya tomadas)
+
+| Decisión | Definido |
+| --- | --- |
+| Dónde corre | **Local por ahora** (Docker en la máquina del Dueño, `http://localhost:3000`); después un VPS con dominio y HTTPS |
+| Edición | **Community, pineada**: `chatwoot/chatwoot:v4.17.1-ce`. El tag `foss` ya no se publica con ese nombre: los tags Community son `-ce` |
+| Con qué token habla el backend | **Token de usuario** por ahora; el Agent Bot se evalúa en S4b |
+
+Verificación de que la edición Community sirve: las rutas que usamos (`resources :messages` y `post :toggle_status`) están en el `config/routes.rb` del core —hay un solo `namespace :enterprise` en todo el archivo— y los controladores `conversations_controller.rb` y `conversations/messages_controller.rb` no tienen ninguna referencia a `enterprise`. La API no está gateada por Enterprise.
 
 ## 1. Requisitos
 
@@ -29,29 +33,30 @@ sudo sh get-docker.sh
 sudo apt install docker-compose-plugin
 ```
 
-## 3. Bajar los archivos
+## 3. Los archivos
+
+No se clona el repo de Chatwoot: se usa la imagen oficial pineada con el compose propio, que ya está en el repo de la instancia.
 
 ```bash
-git clone https://github.com/chatwoot/chatwoot.git
-cd chatwoot
-cp docker-compose.production.yaml docker-compose.yaml
+git clone https://github.com/tomasinoalvaro48/chatwoot-selfhost.git
+cd chatwoot-selfhost
 ```
 
-Para producción se usa `docker-compose.production.yaml`; el paso anterior lo deja con el nombre corto para no repetir `-f` en cada comando.
+Los archivos oficiales (`docker-compose.production.yaml`, `.env.example`) se tomaron como referencia **una sola vez**, para no arrastrar cambios de upstream a nuestra configuración. En ese repo también están el `Caddyfile` y los scripts de backup y restore.
 
 ## 4. Configurar las variables
 
 ```bash
-cp .env.example .env
+cp .env.example .env      # .env.example lo mantiene el Dueno: el harness del agente bloquea esa ruta
 openssl rand -hex 64      # valor para SECRET_KEY_BASE (alphanumérico, sin símbolos)
 ```
 
 | Variable | Dónde | Valor |
 | --- | --- | --- |
-| `FRONTEND_URL` | `.env` | `https://chatwoot.tudominio.com` |
+| `FRONTEND_URL` | `.env` | `http://localhost:3000` en local; `https://chatwoot.tudominio.com` en un VPS |
 | `SECRET_KEY_BASE` | `.env` | el resultado de `openssl rand -hex 64` |
 | `REDIS_PASSWORD` | `.env` | una password propia |
-| `POSTGRES_PASSWORD` | **`docker-compose.yaml`**, no en `.env` | una password propia: en el compose de producción viene vacía por defecto |
+| `POSTGRES_PASSWORD` | `.env` | password propia. Nuestro compose la lee de `.env`; el oficial la tiene escrita dentro del compose |
 | `FORCE_SSL` | `.env` | `true` cuando el HTTPS del paso 8 ya funcione |
 | `ENABLE_ACCOUNT_SIGNUP` | `.env` | `false` en un servidor público; dejalo en `true` solo mientras creás el primer usuario (paso 9) |
 | `SMTP_*` | `.env` | opcional: sin SMTP no salen mails (invitaciones, notificaciones) |
