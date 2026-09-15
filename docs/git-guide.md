@@ -53,7 +53,9 @@ Título del PR:
 - Cambio transversal: `[tipo] descripción` (ej. `[docs] Reglas y especificación del día no laboral`).
 - Feature: `Nombre de la feature: qué incluye` (ej. `Registrar jornada laboral: franja horaria, jornada, agenda y caso de uso`).
 
-Los PRs se abren sin etiquetas, igual que sus issues. El agente deja el PR listo y espera la directiva del Dueño para mergear.
+Los PRs se abren sin etiquetas. Las issues tampoco llevan etiqueta, salvo las que registran un hueco conocido y postergado a propósito: esas van con `diferido` y su fila en `docs/pendientes.md`.
+
+El agente deja el PR listo y espera la directiva del Dueño para mergear.
 
 ## Reglas generales
 
