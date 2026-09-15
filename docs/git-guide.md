@@ -46,6 +46,8 @@ No usamos rama de integración intermedia (`develop`): en trunk-based todo lo qu
 
 Cada PR resuelve una issue y la cierra desde el cuerpo del PR con la palabra clave `Closes #N`. No se abre un PR sin issue: si el trabajo no tiene una, se crea antes de preparar el PR.
 
+El `#` es obligatorio: `Closes N` no cierra nada y la issue queda abierta cuando el PR se mergea.
+
 La issue describe el contexto, el alcance, las reglas aplicables y los criterios de aceptación. El PR describe qué se hizo, qué queda fuera de alcance y el plan de pruebas con el resultado de `pytest`.
 
 Título del PR:
