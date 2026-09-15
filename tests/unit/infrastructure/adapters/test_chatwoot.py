@@ -56,3 +56,13 @@ def test_una_falla_al_derivar_a_humano_sale_como_error_de_mensajeria():
         adapter.derivar_a_humano(conversacion_id=7)
 
     assert str(error.value) == MENSAJE_MENSAJERIA_CAIDA
+
+
+# TRIANGULATE: el adapter no traduce lo que no es una falla.
+
+
+def test_una_respuesta_exitosa_no_lanza_nada():
+    adapter = un_adapter(lambda pedido: httpx.Response(200, json={}))
+
+    adapter.enviar_mensaje(conversacion_id=7, texto="Hola")
+    adapter.derivar_a_humano(conversacion_id=7)
