@@ -38,7 +38,7 @@ Los marcadores de fase aplican a los commits de tipo `[test]`. El commit de la f
 Utilizamos **Trunk-based development**: una sola rama troncal, `master`, siempre en verde y siempre desplegable. Las features viven en ramas cortas que nacen de `master` y vuelven a `master` con PRs chicos y frecuentes.
 
 1. `master`: el tronco. Único destino de los merges y única fuente de releases. Antes de integrar, `pytest` tiene que pasar.
-2. Ramas de trabajo (`feat/...`, `fix/...`, `docs/...`): de vida corta, un solo tema cada una, y se borran una vez mergeadas.
+2. Ramas de trabajo (`feat/...`, `fix/...`, `docs/...`): de vida corta, un solo tema cada una, y se borran una vez mergeadas. La limpieza es parte de cerrar la etapa: el agente borra la rama en local y en remoto apenas se mergea su PR. Una rama mergeada no se deja viva.
 
 No usamos rama de integración intermedia (`develop`): en trunk-based todo lo que está listo se integra al tronco. Los releases se cortan etiquetando `master` (ej. `v0.1.0`); si un release necesita estabilizarse, se usa una rama `release/x.y.z` de vida corta.
 
