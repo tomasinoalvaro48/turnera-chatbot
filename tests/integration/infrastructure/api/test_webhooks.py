@@ -65,3 +65,31 @@ def test_ignora_los_mensajes_salientes_del_bot():
 
     assert respuesta.status_code == 202
     assert procesador.mensajes == []
+
+
+# TRIANGULATE: bordes del payload que la especificacion no ejemplifica.
+
+
+def test_ignora_los_eventos_que_no_son_mensajes():
+    cliente, procesador = un_cliente()
+
+    respuesta = cliente.post(
+        "/webhooks/chatwoot",
+        json={**UN_MENSAJE_ENTRANTE, "event": "conversation_updated"},
+    )
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == []
+
+
+def test_un_mensaje_sin_texto_se_delega_con_texto_vacio():
+    """Chatwoot puede mandar un mensaje sin `content`, por ejemplo un adjunto."""
+    cliente, procesador = un_cliente()
+
+    respuesta = cliente.post(
+        "/webhooks/chatwoot",
+        json={**UN_MENSAJE_ENTRANTE, "content": None},
+    )
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [MensajeEntrante(conversacion_id=7, texto="")]
