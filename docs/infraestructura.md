@@ -35,6 +35,7 @@ Convención de nombres: los módulos de Core van en español (`franja_horaria.py
 - Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `.env.example` documenta **nombres**, nunca valores.
 - **El único que lee `.env` es `src/main.py`**: carga el archivo, resuelve las dependencias y las inyecta ya construidas. Ningún adapter lee el ambiente por su cuenta y el Core no sabe que existen variables de entorno.
 - La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
+- Si falta alguna variable de Chatwoot, la app arranca igual con una mensajería que falla recién al usarse (`MensajeriaSinConfigurar` en `main.py`): el desarrollo local y los tests no dependen del token.
 - Orden de integración acordado: **Chatwoot → Google Calendar → Google Sheets**.
 
 Variables previstas (se agregan al `.env.example` cuando llega cada rebanada):
@@ -43,7 +44,7 @@ Variables previstas (se agregan al `.env.example` cuando llega cada rebanada):
 | --- | --- | --- |
 | `TIMEZONE` | ya existe | zona del negocio para el reloj y los `datetime` tz-aware |
 | `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_TOKEN` | S4a | API REST de Chatwoot (RNF06, RNF07) |
-| `CHATWOOT_WEBHOOK_TOKEN` | S4a | verificar que el webhook viene de Chatwoot |
+| `CHATWOOT_WEBHOOK_TOKEN` | pendiente de decisión | verificar el origen del webhook: RNF01 pide el endpoint público, así que falta decidir si se agrega la verificación |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | S2 | service account y calendario del negocio (RNF04, RNF05) |
 | `GOOGLE_SHEETS_ID` | S3 | planilla de configuración (RNF10) |
 
@@ -75,9 +76,9 @@ Las versiones nuevas se declaran fijadas (`==`), como `tzdata` y `pytest`: el en
 
 | # | Rebanada | Estado |
 | --- | --- | --- |
-| S0 | Este documento y la alineación de `architecture.md` y `env-var.md` | este PR |
-| S1 | `main.py`, API (webhook y health), `ClockPort`, adapters en memoria y tests de integración | siguiente |
-| S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | después de S1 |
-| S2 | Adapter de Google Calendar (`CalendarPort`) | después de S4a |
+| S0 | Este documento y la alineación de `architecture.md` y `env-var.md` | mergeado (PR #23) |
+| S1 | `main.py`, API (webhook y health), `ClockPort`, adapters en memoria y tests de integración | mergeado (PR #27) |
+| S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | este PR |
+| S2 | Adapter de Google Calendar (`CalendarPort`) | siguiente |
 | S3 | Adapter de Google Sheets (`AgendaPort`) | necesita el formato de la planilla (Dueño) |
 | S4b | Intención y contexto de la conversación (RNF02, RNF03) | necesita un `.feature` (Dueño) |

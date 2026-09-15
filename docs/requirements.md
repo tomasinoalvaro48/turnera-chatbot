@@ -162,6 +162,8 @@ El servidor debe construir la respuesta en texto y enviarla de regreso haciendo 
 RNF07
 Si la intención es "hablar con humano" o hay un fallo, el servidor debe hacer un POST a la API de Chatwoot para cambiar el estado de la conversación de bot a open (o asignar un agente humano).
 
+Interpretación (Dueño): el objetivo es que el cliente sepa que tiene que aguardar hasta que el Dueño vea el mensaje y le conteste, y que la conversación quede del lado del Dueño. El mecanismo de Chatwoot (pasar la conversación a `open`) es implementación del adapter, y el aviso al cliente es un mensaje aparte cuyo texto es contenido del negocio.
+
 RNF08
 Informar mediante notificaciones push a la aplicación móvil del Dueño cada vez que se le asigne una conversación.
 
