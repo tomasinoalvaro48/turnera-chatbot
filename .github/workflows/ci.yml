@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Bajar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Instalar las dependencias de pyproject.toml
+        run: |
+          # Una sola fuente de verdad: la lista sale de pyproject.toml, no se copia aca.
+          python - <<'PY' > dependencias-de-ci.txt
+          import tomllib
+
+          datos = tomllib.load(open("pyproject.toml", "rb"))
+          runtime = datos["project"]["dependencies"]
+          dev = datos["dependency-groups"]["dev"]
+          print("\n".join(runtime + dev))
+          PY
+          pip install -r dependencias-de-ci.txt
+
+      - name: Correr los tests
+        run: python -m pytest -q
