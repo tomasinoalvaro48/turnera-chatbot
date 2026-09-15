@@ -69,7 +69,7 @@ Runtime, declaradas en `pyproject.toml`: `tzdata` (ya estaba), `fastapi`, `uvico
 
 Dev: `pytest` (ya estaba) más `httpx`, que es lo que necesita el `TestClient` de FastAPI.
 
-Las versiones nuevas se declaran sin fijar; se fijan cuando el entorno se estabilice.
+Las versiones nuevas se declaran fijadas (`==`), como `tzdata` y `pytest`: el entorno de desarrollo y el de despliegue tienen que resolver exactamente lo mismo.
 
 ## Rebanadas
 
