@@ -225,3 +225,77 @@ def test_informa_las_dos_causas_cuando_la_fecha_esta_marcada_y_fuera_de_la_jorna
             mensaje="Ese día no es parte de la jornada laboral",
         ),
     }
+
+
+# TRIANGULATE: bordes de la grilla que la especificacion no ejemplifica.
+
+
+def test_una_franja_que_no_se_divide_exacto_descarta_el_resto_final():
+    """La franja 14:00-15:10 con turnos de 30 min ofrece 14:00 y 14:30: el turno de 15:00
+    no entra completo en la franja, asi que no se ofrece."""
+    agenda_port = FakeAgendaPort(
+        Agenda(jornadas=(una_jornada(franjas=(((14, 0), (15, 10)),)),))
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+
+    assert resultado == (
+        HorariosDisponibles(fecha=date(2026, 11, 13), horarios=(time(14, 0), time(14, 30))),
+    )
+
+
+def test_un_turno_ocupado_que_pisa_parcialmente_descarta_los_horarios_que_toca():
+    """Un turno de 15:15 a 15:45 no coincide con la grilla de 30 min, pero tapa los
+    horarios de 15:00 y de 15:30."""
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([un_turno(hora_inicio=a_las(15, 15), hora_fin=a_las(15, 45))])
+
+    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+
+    assert resultado == (
+        HorariosDisponibles(
+            fecha=date(2026, 11, 13),
+            horarios=(
+                time(14, 0),
+                time(14, 30),
+                time(16, 0),
+                time(16, 30),
+                time(17, 0),
+                time(17, 30),
+                time(18, 0),
+                time(18, 30),
+                time(19, 0),
+                time(19, 30),
+            ),
+        ),
+    )
+
+
+def test_los_horarios_de_varias_jornadas_del_mismo_dia_se_juntan_ordenados():
+    """RNF11: la Agenda puede tener varias jornadas; las que atienden ese dia suman sus
+    horarios en una sola lista ordenada."""
+    viernes = (4,)
+    agenda_port = FakeAgendaPort(
+        Agenda(
+            jornadas=(
+                una_jornada(franjas=(((9, 0), (10, 0)),), dias_habiles=viernes),
+                una_jornada(franjas=(((14, 0), (15, 0)),), dias_habiles=viernes),
+            )
+        )
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+
+    assert resultado == (
+        HorariosDisponibles(
+            fecha=date(2026, 11, 13),
+            horarios=(
+                time(9, 0),
+                time(9, 30),
+                time(14, 0),
+                time(14, 30),
+            ),
+        ),
+    )
