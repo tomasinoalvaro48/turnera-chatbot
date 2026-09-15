@@ -1,0 +1,163 @@
+"""Caso de uso InformarTurnos.
+
+Calcula los horarios libres de una o mas fechas a partir de la jornada del Dueno
+(AgendaPort) y de los turnos ya ocupados (CalendarPort). No hace requests HTTP, no
+parsea JSON de terceros y no sabe como se persisten los turnos ni la configuracion
+(docs/architecture.md, reglas 6 y 10).
+
+RF12 (docs/requirements.md): el cliente pide uno o mas dias y recibe la disponibilidad.
+Las causas por las que una fecha no tiene disponibilidad se informan por separado y con
+mensajes propios (RN07): la fecha esta marcada como no laboral en la Agenda
+(`DiaMarcadoNoLaboral`) o no pertenece a ninguna jornada del Dueno
+(`DiaFueraDeJornada`). Una fecha marcada no ofrece horarios, aunque caiga en un dia
+habil.
+
+Limite conocido: los turnos ocupados se comparan por hora de reloj contra las franjas de
+la jornada. RN02 (un turno que cruza la medianoche sigue ocupando la madrugada del dia
+siguiente) todavia no esta cubierto por la especificacion de esta feature.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, time
+
+from core.domain.agenda import Agenda
+from core.domain.dia_no_laboral import DiaNoLaboral
+from core.domain.jornada_laboral import JornadaLaboral
+from core.domain.turno import Turno
+from core.ports.agenda_port import AgendaPort
+from core.ports.calendar_port import CalendarPort
+
+MENSAJE_DIA_FUERA_DE_JORNADA = "Ese día no es parte de la jornada laboral"
+MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
+
+
+@dataclass(frozen=True)
+class HorariosDisponibles:
+    """Horarios libres de una fecha, en orden ascendente."""
+
+    fecha: date
+    horarios: tuple[time, ...]
+
+
+@dataclass(frozen=True)
+class DiaFueraDeJornada:
+    """La fecha no cae en ninguna jornada del Dueno: se le muestran las jornadas."""
+
+    fecha: date
+    jornadas: tuple[JornadaLaboral, ...]
+    mensaje: str
+
+
+@dataclass(frozen=True)
+class DiaMarcadoNoLaboral:
+    """La fecha esta marcada como no laboral en la Agenda (RN07)."""
+
+    fecha: date
+    motivo: str
+    mensaje: str
+
+
+ResultadoDeFecha = HorariosDisponibles | DiaFueraDeJornada | DiaMarcadoNoLaboral
+
+
+class InformarTurnos:
+    """Informa los horarios disponibles de una o mas fechas."""
+
+    def __init__(self, agenda_port: AgendaPort, calendar_port: CalendarPort) -> None:
+        self._agenda_port = agenda_port
+        self._calendar_port = calendar_port
+
+    def ejecutar(self, fechas: Sequence[date]) -> tuple[ResultadoDeFecha, ...]:
+        """Devuelve un resultado por causa y por fecha, en el orden en que se pidieron."""
+        agenda = self._agenda_port.obtener_agenda()
+        return tuple(
+            resultado for fecha in fechas for resultado in self._resultados_de(agenda, fecha)
+        )
+
+    def _resultados_de(self, agenda: Agenda, fecha: date) -> list[ResultadoDeFecha]:
+        marcado = self._dia_marcado(agenda, fecha)
+        jornadas = self._jornadas_de(agenda, fecha)
+
+        resultados: list[ResultadoDeFecha] = []
+        if marcado is not None:
+            resultados.append(
+                DiaMarcadoNoLaboral(
+                    fecha=fecha,
+                    motivo=marcado.motivo,
+                    mensaje=MENSAJE_DIA_NO_SE_TRABAJA,
+                )
+            )
+        if not jornadas:
+            # RN07: una fecha marcada y ademas fuera de jornada informa las dos causas.
+            resultados.append(
+                DiaFueraDeJornada(
+                    fecha=fecha,
+                    jornadas=agenda.jornadas,
+                    mensaje=MENSAJE_DIA_FUERA_DE_JORNADA,
+                )
+            )
+        elif marcado is None:
+            # Un dia no laboral no tiene horarios que ofrecer, aunque sea dia habil.
+            resultados.append(
+                HorariosDisponibles(
+                    fecha=fecha,
+                    horarios=self._horarios_libres(jornadas, fecha),
+                )
+            )
+        return resultados
+
+    def _dia_marcado(self, agenda: Agenda, fecha: date) -> DiaNoLaboral | None:
+        """Dia no laboral que corresponde a la fecha, si esta marcado."""
+        return next((dia for dia in agenda.dias_no_laborales if dia.fecha == fecha), None)
+
+    def _jornadas_de(self, agenda: Agenda, fecha: date) -> tuple[JornadaLaboral, ...]:
+        """Jornadas que atienden ese dia de la semana."""
+        return tuple(
+            jornada for jornada in agenda.jornadas if fecha.weekday() in jornada.dias_habiles
+        )
+
+    def _horarios_libres(
+        self, jornadas: tuple[JornadaLaboral, ...], fecha: date
+    ) -> tuple[time, ...]:
+        """Horarios de las franjas que ningun turno ocupado pisa."""
+        ocupados = self._calendar_port.listar_turnos(fecha)
+        libres = [
+            hora
+            for jornada in jornadas
+            for franja in jornada.franjas
+            for hora in self._inicios_de(franja.hora_inicio, franja.hora_fin, jornada.duracion_turno)
+            if not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
+        ]
+        return tuple(sorted(libres))
+
+    def _inicios_de(
+        self, hora_inicio: time, hora_fin: time, duracion_turno: int
+    ) -> tuple[time, ...]:
+        """Divide la franja en turnos de `duracion_turno`, descartando el resto final."""
+        inicios = []
+        inicio = _a_minutos(hora_inicio)
+        fin = _a_minutos(hora_fin)
+        while inicio + duracion_turno <= fin:
+            inicios.append(_a_hora(inicio))
+            inicio += duracion_turno
+        return tuple(inicios)
+
+    def _esta_ocupado(self, hora: time, duracion_turno: int, ocupados: list[Turno]) -> bool:
+        """Franja semiabierta (RN01): un horario que arranca justo al cierre no se pisa."""
+        inicio = _a_minutos(hora)
+        fin = inicio + duracion_turno
+        return any(
+            inicio < _a_minutos(turno.hora_fin.time())
+            and _a_minutos(turno.hora_inicio.time()) < fin
+            for turno in ocupados
+        )
+
+
+def _a_minutos(hora: time) -> int:
+    """Minutos desde la medianoche: comparar horarios como enteros evita aritmetica de datetime."""
+    return hora.hour * 60 + hora.minute
+
+
+def _a_hora(minutos: int) -> time:
+    return time(minutos // 60, minutos % 60)
