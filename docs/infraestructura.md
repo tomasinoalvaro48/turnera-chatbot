@@ -1,0 +1,83 @@
+# Infraestructura
+
+Cómo se conecta el Core con el mundo exterior: adapters, API, composition root, secretos y política de pruebas. Es la guía del hito de infraestructura y el orden de las rebanadas está al final.
+
+## Capas y ubicación
+
+- `src/core/` — dominio, puertos y casos de uso. **No cambia** en este hito y sigue con TDD y SBE.
+- `src/infrastructure/adapters/` — un archivo por integración externa, implementando el Port que le corresponde.
+- `src/infrastructure/api/` — FastAPI: DTOs (Pydantic) y controladores.
+- `src/main.py` — composition root: el único lugar que lee configuración y construye adapters concretos (regla 8 de [architecture.md](./architecture.md)).
+
+Siguen valiendo las reglas ya escritas: el Core no importa infraestructura, los adapters traducen las excepciones externas (regla 11), los DTOs de la API no son entidades del dominio (regla 9) y el Core nunca lee variables de entorno (regla 12).
+
+## Puertos y adapters
+
+| Port (Core) | Adapter | Rebanada |
+| --- | --- | --- |
+| `ClockPort` | `system_clock.py`: reloj del sistema en la zona de `TIMEZONE` | S1 |
+| `AgendaPort` | `in_memory_agenda.py` (desarrollo) → `google_sheets.py` | S1 → S3 |
+| `CalendarPort` | `in_memory_calendar.py` (desarrollo) → `google_calendar.py` | S1 → S2 |
+| `MessagingPort` | `chatwoot.py` (con `httpx`) | S4a |
+
+Los adapters `in_memory_*` existen para poder levantar y probar la app sin credenciales ni red, y quedan para el desarrollo local después.
+
+`MessagingPort` todavía no existe y `chatwoot.py` no puede construirse sin él: el puerto es Core y se crea en S4a.
+
+### Nombres alineados
+
+[architecture.md](./architecture.md) nombraba `config_port.py` y `messaging_port.py`; el código tiene `agenda_port.py` y `clock_port.py`. Se adopta el nombre del código: **`AgendaPort` es el puerto de la configuración del negocio** (Google Sheets), y `ClockPort` es el reloj.
+
+Convención de nombres: los módulos de Core van en español (`franja_horaria.py`, `registrar_turno.py`); los puertos y los adapters llevan el nombre de la integración en inglés (`calendar_port.py`, `chatwoot.py`, `system_clock.py`).
+
+## Configuración y secretos
+
+- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `.env.example` documenta **nombres**, nunca valores.
+- **El único que lee `.env` es `src/main.py`**: carga el archivo, resuelve las dependencias y las inyecta ya construidas. Ningún adapter lee el ambiente por su cuenta y el Core no sabe que existen variables de entorno.
+- La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
+- Orden de integración acordado: **Chatwoot → Google Calendar → Google Sheets**.
+
+Variables previstas (se agregan al `.env.example` cuando llega cada rebanada):
+
+| Variable | Rebanada | Para qué |
+| --- | --- | --- |
+| `TIMEZONE` | ya existe | zona del negocio para el reloj y los `datetime` tz-aware |
+| `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_TOKEN` | S4a | API REST de Chatwoot (RNF06, RNF07) |
+| `CHATWOOT_WEBHOOK_TOKEN` | S4a | verificar que el webhook viene de Chatwoot |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | S2 | service account y calendario del negocio (RNF04, RNF05) |
+| `GOOGLE_SHEETS_ID` | S3 | planilla de configuración (RNF10) |
+
+## API
+
+`POST /webhooks/chatwoot` es el punto de entrada del sistema (RNF01). En S1 llega el **transporte**: DTOs del payload, validación y códigos de respuesta.
+
+La lógica de conversación (RNF02, RNF03: intención y contexto de la charla) es Core y **necesita especificación del Dueño**: hasta que exista, el endpoint delega en un colaborador inyectado que no decide nada y responde `202`. Ese colaborador se reemplaza en S4b; el endpoint y sus tests no cambian cuando llegue.
+
+`GET /health` existe para verificar el arranque y el wiring.
+
+Los DTOs de la API viven en `dtos.py` y se mapean explícitamente contra el Core (regla 9). El payload del webhook se modela con los campos que hacen falta hoy y se contrasta contra un payload real de Chatwoot en S4a.
+
+## Política de pruebas
+
+- **API (integración, Fase 2 de [testing-strategy.md](./testing-strategy.md)):** se mockea el caso de uso o el colaborador inyectado y se prueba el mapeo DTO ↔ Core y los códigos de respuesta (payload inválido, evento aceptado) con el `TestClient` de FastAPI.
+- **Adapters (excluidos):** no se prueban contra servicios reales. La traducción de excepciones de la regla 11 sí se prueba, con un cliente falso inyectado.
+- **Core:** sin cambios; TDD y SBE como hasta ahora.
+
+## Dependencias
+
+Runtime, declaradas en `pyproject.toml`: `tzdata` (ya estaba), `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`. Después: `httpx` para Chatwoot (S4a) y `google-api-python-client` + `google-auth` (S2/S3).
+
+Dev: `pytest` (ya estaba) más `httpx`, que es lo que necesita el `TestClient` de FastAPI.
+
+Las versiones nuevas se declaran sin fijar; se fijan cuando el entorno se estabilice.
+
+## Rebanadas
+
+| # | Rebanada | Estado |
+| --- | --- | --- |
+| S0 | Este documento y la alineación de `architecture.md` y `env-var.md` | este PR |
+| S1 | `main.py`, API (webhook y health), `ClockPort`, adapters en memoria y tests de integración | siguiente |
+| S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | después de S1 |
+| S2 | Adapter de Google Calendar (`CalendarPort`) | después de S4a |
+| S3 | Adapter de Google Sheets (`AgendaPort`) | necesita el formato de la planilla (Dueño) |
+| S4b | Intención y contexto de la conversación (RNF02, RNF03) | necesita un `.feature` (Dueño) |
