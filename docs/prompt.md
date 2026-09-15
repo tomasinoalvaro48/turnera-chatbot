@@ -1,6 +1,6 @@
 # Handoff
 
-Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-flow.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md. Lee el archivo `pyproject.toml`.
+Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-guide.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md. Lee el archivo `pyproject.toml`.
 
 Estás retomando el trabajo de un agente anterior en este proyecto. Antes de hacer cualquier cambio, necesito que reconstruyas el contexto completo:
 
@@ -23,7 +23,7 @@ Estás retomando el trabajo de un agente anterior en este proyecto. Antes de hac
 
 # RED
 
-Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-flow.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md
+Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-guide.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md
 
 Trabajamos en Python bajo Arquitectura Hexagonal y TDD estricto. Vamos a comenzar a desarrollar una nueva funcionalidad basada en la especificación SBE (Specification by Example).
 
