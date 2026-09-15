@@ -17,6 +17,12 @@ jornada_laboral = 1{franja_horaria}n + duracion_turno + dias_habiles
 
 dia_no_laboral = fecha + motivo
 
+dia_fuera_de_jornada = fecha + jornadas + mensaje
+
+dia_marcado_no_laboral = fecha + motivo + mensaje
+
+Value objects de la respuesta de informar_turnos (RN07). `dia_fuera_de_jornada` no es la entidad `dia_no_laboral`: la entidad es configuración del Dueño y no tiene mensaje; el value object es lo que se le responde al cliente.
+
 mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
 
 turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
@@ -66,6 +72,11 @@ RN06
 Un día no laboral no se valida contra las jornadas de trabajo: la Agenda lo registra con independencia de las franjas horarias y los días hábiles.
 
 Consecuencia: la única validación de un día no laboral es que su fecha no esté ya marcada como no laboral; puede caer en un día hábil de una jornada sin conflicto.
+
+RN07
+Al informar los turnos disponibles, una fecha marcada como no laboral y una fecha que no pertenece a ninguna jornada son causas distintas: cada una se informa con su propio value object y su propio mensaje, y no se reutiliza uno para la otra.
+
+Consecuencia: una fecha marcada como no laboral se informa con "Ese día no se trabaja" (`dia_marcado_no_laboral`) y una fecha que no es parte de la jornada del Dueño se informa con "Ese día no es parte de la jornada laboral" (`dia_fuera_de_jornada`).
 
 ## Requerimientos FUNCIONALES:
 
