@@ -11,13 +11,46 @@ hora_fin: hora de fin de una jornada de trabajo de 1 día.
 
 duracion_turno: entero positivo indicando minutos que durará el turno.
 
-mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
+dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc), los días son números enteros de 0-6 respectivamente.
 
-dias_habiles: días de la semana en los que el peluquero va a atender (lunes, martes, miercoles, etc).
+jornada_laboral = 1{franja_horaria}n + duracion_turno + dias_habiles
+
+dia_no_laboral = fecha + motivo
+
+mensaje_cancelacion: plantilla de mensaje para enviar a clientes por si el Dueño quiere cancelar un turno (dentro de la api de WhatsApp).
 
 turno = cliente6 + fecha_turno + hora_ini_turno + hora_fin_turno
 
 cliente = nombre_cli + telefono_cli
+
+zona_horaria: zona horaria del negocio, fijada en America/Argentina/Buenos_Aires (variable TIMEZONE del .env). Todos los datetime del dominio son tz-aware: el Core no conoce el nombre de la zona, solo exige que el datetime la traiga. La zona concreta la inyecta el adapter.
+
+## Reglas de Negocio
+
+RN01
+La franja_horaria de un turno se trata como un intervalo semiabierto `[hora_inicio, hora_fin)`.
+Dos turnos se superponen solo si sus franjas se pisan: `turno_a.hora_inicio < turno_b.hora_fin` y `turno_b.hora_inicio < turno_a.hora_fin`.
+
+Consecuencia: un turno que termina exactamente cuando otro comienza NO se superpone.
+Ejemplo de dos turnos válidos el mismo día:
+- turno A: 13/11/2026 15:30 → 16:00
+- turno B: 13/11/2026 16:00 → 16:30
+
+Ambos pueden registrarse. En cambio, 15:00 → 15:30 contra 15:00 → 15:30 sí se superpone.
+
+RN02
+Un turno puede cruzar la medianoche: fecha_turno es la fecha de hora_inicio, aunque hora_fin caiga en el día siguiente.
+Ejemplo: un turno del 13/11/2026 de 23:45 a 00:30 pertenece al 13/11/2026.
+
+Consecuencia: al verificar la disponibilidad de una fecha hay que mirar también los turnos del día anterior, porque uno que arrancó 23:45 sigue ocupando la franja de las 00:15.
+Ejemplo de superposición entre días: el turno 13/11/2026 23:45 → 14/11/2026 00:30 y el turno 14/11/2026 00:15 → 01:00 se superponen, y el segundo se rechaza con "Ese horario ya está ocupado".
+
+RN03
+No se puede registrar un turno cuya fecha y hora de inicio sean anteriores al momento actual (RF06).
+El momento actual lo aporta un ClockPort inyectado: el Core nunca lee el reloj del sistema por su cuenta.
+
+Ejemplo de fecha: si hoy es 14/11/2026, un turno del 13/11/2026 de 15:00 a 15:30 se rechaza con "No se puede registrar un turno en un horario ya pasado".
+Ejemplo de hora: si hoy es 14/11/2026 y ya son las 18:00, un turno de ese mismo día de 15:00 a 15:30 se rechaza con el mismo mensaje.
 
 ## Requerimientos FUNCIONALES:
 
@@ -100,4 +133,5 @@ Informar al peluquero 15 min antes del turno del cliente el nombre de este media
 RNF10
 Registrar datos simples que el Dueño edita frecuentemente mediante un Google Sheets. Este google sheets va a estar vinculado al servidor.
 
-
+RNF11
+Las franjas no viven aisladas; pertenecen a la entidad Agenda. La entidad Agenda contiene los Dias No Laborales y las Jornadas De Trabajo. Al agregar una nueva Franja Horaria a una jornada específica, la entidad contenedora debe validar que no haya colisiones con las franjas existentes.
