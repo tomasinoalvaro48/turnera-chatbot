@@ -23,13 +23,14 @@ dependencies = [
     "uvicorn==0.53.0",
     "pydantic==2.13.5",
     "python-dotenv==1.2.3",
+    # Cliente HTTP del adapter de Chatwoot (rebanada S4a); el TestClient de FastAPI lo
+    # usa tambien en los tests de integracion.
+    "httpx==0.28.1",
 ]
 
 [dependency-groups]
 dev = [
     "pytest==9.1.1",
-    # El TestClient de FastAPI se apoya en httpx (tests de integracion de la API).
-    "httpx==0.28.1",
 ]
 
 [tool.pytest.ini_options]
