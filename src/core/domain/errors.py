@@ -23,3 +23,7 @@ class JornadaInvalidaError(Exception):
 
 class JornadaSolapadaError(Exception):
     """Ya existe una jornada que se superpone en un dia habil compartido."""
+
+
+class DiaNoLaboralDuplicadoError(Exception):
+    """Esa fecha ya esta marcada como no laboral en la Agenda (RN06)."""
