@@ -35,17 +35,19 @@ Los marcadores de fase aplican a los commits de tipo `[test]`. El commit de la f
 
 ## Ramas
 
-Utilizaremos Trunk-based development: una sola rama base (main) siempre desplegable. Las features nacen de main y se mergean rápido de vuelta con PRs cortos.
+Utilizamos **Trunk-based development**: una sola rama troncal, `master`, siempre en verde y siempre desplegable. Las features viven en ramas cortas que nacen de `master` y vuelven a `master` con PRs chicos y frecuentes.
 
-1. main: solo código en producción.
-2. develop: rama de integración, donde nacen las features y se acumulan cambios antes de un release (merge a main).
+1. `master`: el tronco. Único destino de los merges y única fuente de releases. Antes de integrar, `pytest` tiene que pasar.
+2. Ramas de trabajo (`feat/...`, `fix/...`, `docs/...`): de vida corta, un solo tema cada una, y se borran una vez mergeadas.
+
+No usamos rama de integración intermedia (`develop`): en trunk-based todo lo que está listo se integra al tronco. Los releases se cortan etiquetando `master` (ej. `v0.1.0`); si un release necesita estabilizarse, se usa una rama `release/x.y.z` de vida corta.
 
 ## Reglas generales
 
 Para realizar cambios grandes o nuevas features, vamos a utilizar las skills gentle-ai-branch-pr (para preparar PRs vinculados a issues) o gentle-ai-chained-pr (para dividir cambios demasiado grandes en cadenas de PRs).
 
-Yo voy a ser quien va a dar la directiva exacta de cuándo realizar push a la rama main o master de los cambios (aprobando las correspondientes PRs).
+Yo voy a ser quien va a dar la directiva exacta de cuándo mergear los cambios a `master` (aprobando las correspondientes PRs).
 
-El agente nunca va a trabajar directamente en main o master. Va a crear ramas para cada nueva característica o refactor. Solo tiene permitido hacer push directo hacia sus propias ramas aisladas.
+El agente nunca va a trabajar directamente en `master`. Va a crear ramas cortas para cada nueva característica o refactor. Solo tiene permitido hacer push directo hacia sus propias ramas aisladas.
 
 Las nuevas ramas deben estar publicadas en remoto. Una vez se finalizó una etapa de trabajo y hubo un stop por parte del agente se debe realizar un push de los commits realizados.
