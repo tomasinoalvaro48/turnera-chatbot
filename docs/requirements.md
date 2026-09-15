@@ -52,6 +52,21 @@ El momento actual lo aporta un ClockPort inyectado: el Core nunca lee el reloj d
 Ejemplo de fecha: si hoy es 14/11/2026, un turno del 13/11/2026 de 15:00 a 15:30 se rechaza con "No se puede registrar un turno en un horario ya pasado".
 Ejemplo de hora: si hoy es 14/11/2026 y ya son las 18:00, un turno de ese mismo día de 15:00 a 15:30 se rechaza con el mismo mensaje.
 
+RN04
+Un día no laboral se puede registrar en cualquier fecha, incluso en el pasado (RN03 rige solo para turnos).
+
+Ejemplo: si hoy es 14/11/2026, marcar el 10/10/2026 como no laboral por "Vacaciones" es válido.
+
+RN05
+El motivo de un día no laboral es opcional.
+
+Consecuencia: un día no laboral sin motivo es válido y se registra igual.
+
+RN06
+Un día no laboral no se valida contra las jornadas de trabajo: la Agenda lo registra con independencia de las franjas horarias y los días hábiles.
+
+Consecuencia: la única validación de un día no laboral es que su fecha no esté ya marcada como no laboral; puede caer en un día hábil de una jornada sin conflicto.
+
 ## Requerimientos FUNCIONALES:
 
 RF01
