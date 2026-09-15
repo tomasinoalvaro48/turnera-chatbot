@@ -14,15 +14,16 @@ Utilizamos la skill work-unit-commits de [gentle-pi](https://github.com/Gentlema
 
 ### Marcador de fase TDD
 
-Todo commit de tipo `[test]` empieza la descripción con el marcador de la fase en mayúsculas, seguido de un espacio:
+Todo commit de una fase del ciclo empieza la descripción con el marcador de la fase en mayúsculas, seguido de un espacio:
 
-| Marcador | Cuándo se usa |
-|---|---|
-| `RED` | tests que fallan, escritos antes de que exista el código de producción. |
-| `GREEN` | tests que acompañan el código mínimo que los hace pasar. |
-| `TRIANGULATE` | tests nuevos para los casos borde que el código ya resolvía sin que estuvieran especificados. |
+| Tipo | Marcador | Cuándo se usa |
+|---|---|---|
+| `[test]` | `RED` | tests que fallan, escritos antes de que exista el código de producción. |
+| `[feat]` | `GREEN` | el código mínimo de producción que hace pasar esos tests. |
+| `[test]` | `GREEN` | tests que acompañan ese código mínimo. |
+| `[test]` | `TRIANGULATE` | tests nuevos para los casos borde que el código ya resolvía sin que estuvieran especificados. |
 
-Los marcadores de fase aplican a los commits de tipo `[test]`. El commit de la fase GREEN que trae el código mínimo de producción es de tipo `[feat]` y **no** lleva marcador: así las herramientas que leen `feat` (changelogs, releases) no pierden la feature. El archivo `nombre_feature.feature` se versiona en el primer commit de tipo `[test]` (ver [docs-flow.md](./docs-flow.md)).
+El marcador va en las tres fases, así el ciclo se lee de corrido en el historial (`RED` → `GREEN` → `TRIANGULATE`) y no hay que adivinar qué commit trae qué. El archivo `nombre_feature.feature` se versiona en el primer commit de la fase RED, junto con los tests que fallan (ver [docs-flow.md](./docs-flow.md)).
 
 ### Ejemplos
 
