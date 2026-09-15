@@ -78,6 +78,8 @@ Al informar los turnos disponibles, una fecha marcada como no laboral y una fech
 
 Consecuencia: una fecha marcada como no laboral se informa con "Ese día no se trabaja" (`dia_marcado_no_laboral`) y una fecha que no es parte de la jornada del Dueño se informa con "Ese día no es parte de la jornada laboral" (`dia_fuera_de_jornada`).
 
+Consecuencia 2: si una misma fecha está marcada como no laboral y además no pertenece a ninguna jornada, se informan las dos causas: los dos value objects y los dos mensajes, no uno solo.
+
 ## Requerimientos FUNCIONALES:
 
 RF01
