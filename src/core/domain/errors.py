@@ -31,3 +31,7 @@ class DiaNoLaboralDuplicadoError(Exception):
 
 class DiaNoLaboralError(Exception):
     """Se intento registrar un turno en una fecha marcada como no laboral (RN09)."""
+
+
+class MensajeriaNoDisponibleError(Exception):
+    """La mensajeria externa no respondio; el adapter traduce la falla (regla 11)."""

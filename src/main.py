@@ -9,6 +9,9 @@ Se levanta con `uvicorn main:app` desde `src/`.
 Todavia no hay caso de uso de conversacion (RNF02 y RNF03): el webhook delega en
 `ConversacionSinEspecificar` y el grafo de casos de uso queda armado en `app.state` para
 S4b, que es quien lo va a consumir.
+
+La mensajeria sale de las variables de Chatwoot. Si falta alguna, la app arranca igual con
+`MensajeriaSinConfigurar`: el desarrollo local no depende del token.
 """
 
 import logging
@@ -19,13 +22,16 @@ from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 from fastapi import FastAPI
 
+from core.domain.errors import MensajeriaNoDisponibleError
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
 from core.ports.clock_port import ClockPort
+from core.ports.messaging_port import MessagingPort
 from core.use_cases.informar_turnos import InformarTurnos
 from core.use_cases.registrar_dia_no_laboral import RegistrarDiaNoLaboral
 from core.use_cases.registrar_jornada_laboral import RegistrarJornadaLaboral
 from core.use_cases.registrar_turno import RegistrarTurno
+from infrastructure.adapters.chatwoot import ChatwootMessaging
 from infrastructure.adapters.in_memory_agenda import InMemoryAgenda
 from infrastructure.adapters.in_memory_calendar import InMemoryCalendar
 from infrastructure.adapters.system_clock import SystemClock
@@ -33,6 +39,10 @@ from infrastructure.api.app import create_app
 from infrastructure.api.dtos import MensajeEntrante
 
 ZONA_POR_DEFECTO = "America/Argentina/Buenos_Aires"
+
+MENSAJE_CHATWOOT_SIN_CONFIGURAR = (
+    "Chatwoot no está configurado: faltan variables de entorno (ver .env.example)"
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +54,7 @@ class Dependencias:
     reloj: ClockPort
     agenda: AgendaPort
     calendario: CalendarPort
+    mensajeria: MessagingPort
     registrar_turno: RegistrarTurno
     registrar_jornada_laboral: RegistrarJornadaLaboral
     registrar_dia_no_laboral: RegistrarDiaNoLaboral
@@ -66,6 +77,33 @@ class ConversacionSinEspecificar:
         )
 
 
+class MensajeriaSinConfigurar:
+    """Placeholder de mensajeria para cuando falta configuracion de Chatwoot.
+
+    Deja arrancar la app y los tests sin token; falla recien cuando alguien intenta usar
+    la mensajeria, con el error de dominio que el Core ya sabe manejar (regla 11).
+    """
+
+    def enviar_mensaje(self, conversacion_id: int, texto: str) -> None:
+        raise MensajeriaNoDisponibleError(MENSAJE_CHATWOOT_SIN_CONFIGURAR)
+
+    def derivar_a_humano(self, conversacion_id: int) -> None:
+        raise MensajeriaNoDisponibleError(MENSAJE_CHATWOOT_SIN_CONFIGURAR)
+
+
+def construir_mensajeria() -> MessagingPort:
+    """Arma el adapter de Chatwoot con las variables del ambiente (docs/infraestructura.md)."""
+    base_url = os.environ.get("CHATWOOT_BASE_URL", "")
+    cuenta = os.environ.get("CHATWOOT_ACCOUNT_ID", "")
+    token = os.environ.get("CHATWOOT_API_TOKEN", "")
+
+    if not (base_url and cuenta and token):
+        logger.warning("Chatwoot sin configurar: la mensajeria va a fallar si se usa")
+        return MensajeriaSinConfigurar()
+
+    return ChatwootMessaging(base_url=base_url, cuenta=cuenta, token=token)
+
+
 def construir_dependencias() -> Dependencias:
     """Arma el grafo con la configuracion del ambiente y los adapters de esta rebanada."""
     zona = ZoneInfo(os.environ.get("TIMEZONE", ZONA_POR_DEFECTO))
@@ -73,11 +111,13 @@ def construir_dependencias() -> Dependencias:
     reloj = SystemClock(zona)
     agenda = InMemoryAgenda()
     calendario = InMemoryCalendar()
+    mensajeria = construir_mensajeria()
 
     return Dependencias(
         reloj=reloj,
         agenda=agenda,
         calendario=calendario,
+        mensajeria=mensajeria,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda),
         registrar_jornada_laboral=RegistrarJornadaLaboral(agenda),
         registrar_dia_no_laboral=RegistrarDiaNoLaboral(agenda),
