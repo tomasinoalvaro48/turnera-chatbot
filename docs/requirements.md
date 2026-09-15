@@ -85,6 +85,11 @@ Un día marcado como no laboral no ofrece horarios, aunque caiga en un día háb
 
 Consecuencia: al informar turnos, esa fecha se informa con "Ese día no se trabaja" y sin horarios disponibles.
 
+RN09
+Al registrar un turno, el día no laboral se valida primero: si la fecha está marcada como no laboral, el turno se rechaza con "Día no laboral", sin importar si además la fecha ya pasó o el horario está ocupado.
+
+Consecuencia: el rechazo por día no laboral gana sobre RN03 (turno en el pasado) y sobre RN01/RN02 (horario ocupado).
+
 ## Requerimientos FUNCIONALES:
 
 RF01
