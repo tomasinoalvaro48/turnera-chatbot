@@ -6,10 +6,11 @@ Vamos a realizar el flujo usando TDD y SBE. La idea es utilizar un agente local 
 
 Se utiliza una *Arquitectura Hexagonal*. Se elige esta arquitectura porque frecuentemente se elige cambiar de tecnologías utilizadas en este tipo de proyectos. Esta nos va a permitir tener mayor control y escalabilidad a la hora de manejar las tecnologías usadas para la persistencia de datos, el envío/recepción de mensajes y los cambios en los valores de los datos básicos del dominio del proyecto (configuraciones hechas por el Dueño). 
 
-Así contamos con 3 Puertos (Ports) que se encargarán de distintas tareas:
-1. *messaging_port.py*: integración con la capa de mensajería (Chatwoot).
+Así contamos con los Puertos (Ports) que se encargan de distintas tareas:
+1. *messaging_port.py*: integración con la capa de mensajería (Chatwoot). Todavía no existe: se crea en la rebanada S4a (ver [infraestructura.md](./infraestructura.md)).
 2. *calendar_port.py*: integración con la capa de persistencia de datos de los turnos en calendario (Google Calendar).
-3. *config_port.py*: integración con la capa de persistencia de datos varios y configuración del sistema (Google Sheets).
+3. *agenda_port.py*: integración con la capa de persistencia de la configuración del negocio (Google Sheets). Antes figuraba como *config_port.py*.
+4. *clock_port.py*: el reloj del sistema, para que el Core no dependa de la hora real ni lea el reloj por su cuenta.
 
 ```
 /proyecto-turnos
@@ -46,3 +47,5 @@ Las reglas son:
 12. Las variables de configuración y secretos solo se encuentran en `infrastructure`/`.env`. El Core nunca lee variables de entorno directamente ni conoce credenciales; si un adapter necesita una API key, se la inyectan al construirlo en `main.py`.
 
 Este trabajo dará como resultado las distintas *pull requests* que van a ser revisadas y validadas (ver [git-guide.md](./git-guide.md)).
+
+La capa `infrastructure` (adapters, API y composition root), su configuración y su política de pruebas se detallan en [infraestructura.md](./infraestructura.md).
