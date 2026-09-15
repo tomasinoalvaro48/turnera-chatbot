@@ -221,3 +221,37 @@ def test_el_dia_no_laboral_gana_sobre_el_horario_ocupado():
 
     assert str(error.value) == MENSAJE_DIA_NO_LABORAL
     assert calendar.turnos_guardados == []
+
+
+# TRIANGULATE: la comparacion es por fecha completa, no por dia y mes. Un dia no laboral
+# de otro anio, o del dia anterior, no puede bloquear un turno valido.
+
+
+def test_un_dia_no_laboral_de_otro_anio_no_bloquea_el_turno():
+    agenda = una_agenda_con_dia_no_laboral(una_fecha(25, 12, 2027))
+    calendar = FakeCalendarPort()
+    turno_de_navidad_2026 = un_turno(
+        nombre="Alvaro",
+        hora_inicio=a_las(14, 30, dia=25, mes=12),
+        hora_fin=a_las(15, 0, dia=25, mes=12),
+    )
+
+    resultado = un_registrador(calendar, agenda=agenda).ejecutar(turno_de_navidad_2026)
+
+    assert resultado == MENSAJE_CONFIRMACION
+    assert calendar.turnos_guardados == [turno_de_navidad_2026]
+
+
+def test_un_dia_no_laboral_del_dia_anterior_no_bloquea_el_turno():
+    agenda = una_agenda_con_dia_no_laboral(una_fecha(13, 11))
+    calendar = FakeCalendarPort()
+    turno_del_dia_siguiente = un_turno(
+        nombre="Bruno",
+        hora_inicio=a_las(15, 0, dia=14),
+        hora_fin=a_las(15, 30, dia=14),
+    )
+
+    resultado = un_registrador(calendar, agenda=agenda).ejecutar(turno_del_dia_siguiente)
+
+    assert resultado == MENSAJE_CONFIRMACION
+    assert calendar.turnos_guardados == [turno_del_dia_siguiente]
