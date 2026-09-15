@@ -42,6 +42,19 @@ Utilizamos **Trunk-based development**: una sola rama troncal, `master`, siempre
 
 No usamos rama de integración intermedia (`develop`): en trunk-based todo lo que está listo se integra al tronco. Los releases se cortan etiquetando `master` (ej. `v0.1.0`); si un release necesita estabilizarse, se usa una rama `release/x.y.z` de vida corta.
 
+## Issues y Pull Requests
+
+Cada PR resuelve una issue y la cierra desde el cuerpo del PR con la palabra clave `Closes #N`. No se abre un PR sin issue: si el trabajo no tiene una, se crea antes de preparar el PR.
+
+La issue describe el contexto, el alcance, las reglas aplicables y los criterios de aceptación. El PR describe qué se hizo, qué queda fuera de alcance y el plan de pruebas con el resultado de `pytest`.
+
+Título del PR:
+
+- Cambio transversal: `[tipo] descripción` (ej. `[docs] Reglas y especificación del día no laboral`).
+- Feature: `Nombre de la feature: qué incluye` (ej. `Registrar jornada laboral: franja horaria, jornada, agenda y caso de uso`).
+
+Los PRs se abren sin etiquetas, igual que sus issues. El agente deja el PR listo y espera la directiva del Dueño para mergear.
+
 ## Reglas generales
 
 Para realizar cambios grandes o nuevas features, vamos a utilizar las skills gentle-ai-branch-pr (para preparar PRs vinculados a issues) o gentle-ai-chained-pr (para dividir cambios demasiado grandes en cadenas de PRs).
@@ -51,3 +64,5 @@ Yo voy a ser quien va a dar la directiva exacta de cuándo mergear los cambios a
 El agente nunca va a trabajar directamente en `master`. Va a crear ramas cortas para cada nueva característica o refactor. Solo tiene permitido hacer push directo hacia sus propias ramas aisladas.
 
 Las nuevas ramas deben estar publicadas en remoto. Una vez se finalizó una etapa de trabajo y hubo un stop por parte del agente se debe realizar un push de los commits realizados.
+
+Antes de hacer nada siempre revisar por si hay algún Pull para hacer o si hay diferencias entre la versión local y la remota.
