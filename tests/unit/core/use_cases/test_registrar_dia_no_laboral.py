@@ -86,3 +86,18 @@ def test_registra_un_dia_no_laboral_en_el_pasado():
 
     assert resultado == MENSAJE_DIA_REGISTRADO
     assert agenda_port.agendas_guardadas[0].dias_no_laborales == (vacaciones,)
+
+
+# TRIANGULATE: registrar un dia no laboral no debe borrar las jornadas ya guardadas;
+# las dos colecciones viven en la misma Agenda (RNF11).
+
+
+def test_registrar_un_dia_no_laboral_conserva_las_jornadas_de_la_agenda():
+    jornada = una_jornada()
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(jornada,)))
+
+    RegistrarDiaNoLaboral(agenda_port).ejecutar(un_dia_no_laboral(fecha=una_fecha(25, 12)))
+
+    agenda_guardada = agenda_port.agendas_guardadas[0]
+    assert agenda_guardada.jornadas == (jornada,)
+    assert agenda_guardada.dias_no_laborales == (un_dia_no_laboral(fecha=una_fecha(25, 12)),)

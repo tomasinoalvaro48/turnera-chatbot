@@ -87,3 +87,17 @@ def test_un_dia_no_laboral_puede_caer_en_un_dia_habil_de_una_jornada():
     agenda_actualizada = agenda.agregar_dia_no_laboral(un_dia_no_laboral(fecha=una_fecha(13, 11)))
 
     assert agenda_actualizada.dias_no_laborales == (un_dia_no_laboral(fecha=una_fecha(13, 11)),)
+
+
+# TRIANGULATE: la Agenda es contenedora de ambas colecciones (RNF11), asi que agregar
+# una jornada no debe perder los dias no laborales ya marcados.
+
+
+def test_agregar_una_jornada_no_pierde_los_dias_no_laborales():
+    navidad = un_dia_no_laboral(fecha=una_fecha(25, 12))
+    agenda = Agenda(dias_no_laborales=(navidad,))
+
+    agenda_actualizada = agenda.agregar_jornada(una_jornada())
+
+    assert agenda_actualizada.jornadas == (una_jornada(),)
+    assert agenda_actualizada.dias_no_laborales == (navidad,)
