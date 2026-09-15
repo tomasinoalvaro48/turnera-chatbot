@@ -15,7 +15,7 @@ Así contamos con 3 Puertos (Ports) que se encargarán de distintas tareas:
 /proyecto-turnos
     ├── /docs
     |     ├── architecture.md        # Explicación de la arquitectura
-    |     ├── git-flow.md            # Explicación del flujo de trabajo de git
+    |     ├── git-guide.md           # Explicación del flujo de trabajo de git
     |     └── requirements.md        # Listado inicial de requerimientos
     |
     ├── /src
@@ -45,4 +45,4 @@ Las reglas son:
 11. Si un adapter externo falla (ej. Google Calendar API caída), el adapter traduce esa excepción externa a una excepción/resultado propio del dominio (ej. `CalendarUnavailableError`), en vez de dejar que excepciones específicas de la librería externa se propaguen hasta el use_case o el controller.
 12. Las variables de configuración y secretos solo se encuentran en `infrastructure`/`.env`. El Core nunca lee variables de entorno directamente ni conoce credenciales; si un adapter necesita una API key, se la inyectan al construirlo en `main.py`.
 
-Este trabajo dará como resultado las distintas *pull requests* que van a ser revisadas y validadas (ver [git-flow.md](./git-flow.md)).
+Este trabajo dará como resultado las distintas *pull requests* que van a ser revisadas y validadas (ver [git-guide.md](./git-guide.md)).
