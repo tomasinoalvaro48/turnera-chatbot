@@ -80,6 +80,11 @@ Consecuencia: una fecha marcada como no laboral se informa con "Ese día no se t
 
 Consecuencia 2: si una misma fecha está marcada como no laboral y además no pertenece a ninguna jornada, se informan las dos causas: los dos value objects y los dos mensajes, no uno solo.
 
+RN08
+Un día marcado como no laboral no ofrece horarios, aunque caiga en un día hábil de una jornada.
+
+Consecuencia: al informar turnos, esa fecha se informa con "Ese día no se trabaja" y sin horarios disponibles.
+
 ## Requerimientos FUNCIONALES:
 
 RF01
