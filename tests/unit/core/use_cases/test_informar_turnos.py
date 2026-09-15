@@ -14,12 +14,18 @@ verificaria que el codigo coincide consigo mismo.
 
 from datetime import date, time
 
+from configuracion_global.dias_no_laborales import una_fecha, un_dia_no_laboral
 from configuracion_global.dobles import FakeAgendaPort, FakeCalendarPort
 from configuracion_global.jornadas import una_jornada
 from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.agenda import Agenda
-from core.use_cases.informar_turnos import DiaFueraDeJornada, HorariosDisponibles, InformarTurnos
+from core.use_cases.informar_turnos import (
+    DiaFueraDeJornada,
+    DiaMarcadoNoLaboral,
+    HorariosDisponibles,
+    InformarTurnos,
+)
 
 
 # Escenario: El cliente solicita ver los turnos disponibles para un dia.
@@ -161,3 +167,61 @@ def test_informa_que_un_dia_no_es_parte_de_la_jornada_laboral():
             mensaje="Ese día no es parte de la jornada laboral",
         ),
     )
+
+
+# Escenario: El cliente solicita ver los turnos disponibles para un dia que esta
+# registrado como dia no laboral.
+
+
+def test_informa_que_un_dia_marcado_no_laboral_no_se_trabaja():
+    """El .feature de este escenario solo define los dias no laborales, asi que se usa la
+    jornada por defecto (dias 0-5): el 10/10/2026 es sabado y cae dentro, con lo que la
+    unica causa es la marcacion."""
+    agenda_port = FakeAgendaPort(
+        Agenda(
+            jornadas=(una_jornada(),),
+            dias_no_laborales=(un_dia_no_laboral(fecha=una_fecha(10, 10), motivo="Vacaciones"),),
+        )
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([una_fecha(10, 10)])
+
+    assert resultado == (
+        DiaMarcadoNoLaboral(
+            fecha=una_fecha(10, 10),
+            motivo="Vacaciones",
+            mensaje="Ese día no se trabaja",
+        ),
+    )
+
+
+# RN07: una fecha marcada como no laboral que ademas no pertenece a ninguna jornada
+# (11/10/2026 es domingo) informa las dos causas. La regla no define un orden, asi que
+# el test compara el conjunto de resultados.
+
+
+def test_informa_las_dos_causas_cuando_la_fecha_esta_marcada_y_fuera_de_la_jornada():
+    jornada = una_jornada(dias_habiles=(0, 1, 2, 3, 4, 5))
+    agenda_port = FakeAgendaPort(
+        Agenda(
+            jornadas=(jornada,),
+            dias_no_laborales=(un_dia_no_laboral(fecha=una_fecha(11, 10), motivo="Vacaciones"),),
+        )
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([una_fecha(11, 10)])
+
+    assert set(resultado) == {
+        DiaMarcadoNoLaboral(
+            fecha=una_fecha(11, 10),
+            motivo="Vacaciones",
+            mensaje="Ese día no se trabaja",
+        ),
+        DiaFueraDeJornada(
+            fecha=una_fecha(11, 10),
+            jornadas=(jornada,),
+            mensaje="Ese día no es parte de la jornada laboral",
+        ),
+    }

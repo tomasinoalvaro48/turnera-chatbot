@@ -51,3 +51,13 @@ Dadas las jornadas laborales del dueño:
     Cuando el cliente solicita ver los turnos disponibles para la fecha 14/11/2026
     Entonces se muestra "Ese día no es parte de la jornada laboral"
     Y muestra las jornadas laborales del dueño
+
+Escenario: El cliente solicita ver los turnos disponibles para un día que está registrado como día no laboral
+Dados los días no laborales del dueño:
+    | fecha  | 10/10/2026   |
+    | motivo | "Vacaciones" |
+    -
+    | fecha  | 11/10/2026   |
+    | motivo | "Vacaciones" |
+    Cuando el cliente solicita ver los turnos disponibles para la fecha 10/10/2026
+    Entonces se muestra "Ese día no se trabaja"
