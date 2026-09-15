@@ -15,3 +15,11 @@ class HorarioOcupadoError(Exception):
 
 class TurnoEnElPasadoError(Exception):
     """Se intento registrar un turno cuya fecha y hora ya pasaron (RF06)."""
+
+
+class JornadaInvalidaError(Exception):
+    """La jornada o alguna de sus franjas no cumple las reglas de negocio."""
+
+
+class JornadaSolapadaError(Exception):
+    """Ya existe una jornada que se superpone en un dia habil compartido."""
