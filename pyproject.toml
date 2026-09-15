@@ -7,7 +7,7 @@
 #
 # Dependencias:
 #   uv sync                       # runtime + dev
-#   pip install tzdata pytest     # sin uv (pip >= 25.1 acepta --group dev)
+#   pip install tzdata fastapi uvicorn pydantic python-dotenv pytest httpx
 
 [project]
 name = "proyecto-turnos"
@@ -18,10 +18,19 @@ dependencies = [
     # En Windows no hay base IANA del sistema y zoneinfo la necesita para
     # resolver America/Argentina/Buenos_Aires (docs/requirements.md).
     "tzdata==2026.3",
+    # API, composition root y lectura del .env (docs/infraestructura.md, rebanada S1).
+    "fastapi==0.141.1",
+    "uvicorn==0.53.0",
+    "pydantic==2.13.5",
+    "python-dotenv==1.2.3",
 ]
 
 [dependency-groups]
-dev = ["pytest==9.1.1"]
+dev = [
+    "pytest==9.1.1",
+    # El TestClient de FastAPI se apoya en httpx (tests de integracion de la API).
+    "httpx==0.28.1",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
