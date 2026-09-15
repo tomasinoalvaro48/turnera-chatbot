@@ -81,3 +81,21 @@ def test_una_jornada_con_datos_invalidos_no_puede_existir(franjas, duracion_turn
         una_jornada(franjas=franjas, duracion_turno=duracion_turno, dias_habiles=dias_habiles)
 
     assert str(error.value) == mensaje_error
+
+
+# TRIANGULATE: bordes que la especificacion no ejemplifica pero las reglas si definen.
+
+
+def test_una_duracion_de_un_minuto_es_valida():
+    """El limite inferior de duracion_turno es > 0, no >= 1."""
+    jornada = una_jornada(duracion_turno=1)
+
+    assert jornada.duracion_turno == 1
+
+
+def test_jornadas_en_dias_habiles_disjuntos_no_se_solapan():
+    """RNF11: solo hay colision si comparten al menos un dia habil."""
+    jornada_del_lunes = una_jornada(dias_habiles=(0,))
+    jornada_del_martes = una_jornada(dias_habiles=(1,))
+
+    assert jornada_del_lunes.se_solapa_con(jornada_del_martes) is False

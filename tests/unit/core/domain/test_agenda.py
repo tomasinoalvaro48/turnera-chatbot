@@ -30,3 +30,16 @@ def test_una_jornada_que_pisa_a_otra_en_un_dia_habil_compartido_se_rechaza():
         agenda.agregar_jornada(jornada_nueva)
 
     assert str(error.value) == "Esta jornada se solapa con otra"
+
+
+# TRIANGULATE: una jornada en dias habiles distintos no colisiona con las existentes.
+
+
+def test_agregar_una_jornada_en_dias_distintos_no_rechaza_y_no_muta_la_original():
+    agenda = Agenda(jornadas=(una_jornada(dias_habiles=(0,)),))
+    jornada_del_martes = una_jornada(dias_habiles=(1,))
+
+    agenda_actualizada = agenda.agregar_jornada(jornada_del_martes)
+
+    assert agenda.jornadas == (una_jornada(dias_habiles=(0,)),)
+    assert agenda_actualizada.jornadas == (una_jornada(dias_habiles=(0,)), jornada_del_martes)

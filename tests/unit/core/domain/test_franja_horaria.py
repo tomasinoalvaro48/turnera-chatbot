@@ -33,3 +33,13 @@ def test_dos_franjas_que_se_pisan_se_solapan():
     franja_del_mediodia = una_franja((13, 0), (18, 30))
 
     assert franja_del_mediodia.se_solapa_con(franja_de_la_manana) is True
+
+
+# TRIANGULATE: el borde del intervalo semiabierto (RN01) no cuenta como solapamiento.
+
+
+def test_dos_franjas_consecutivas_no_se_solapan():
+    franja_de_la_manana = una_franja((10, 0), (13, 0))
+    franja_de_la_tarde = una_franja((13, 0), (18, 0))
+
+    assert franja_de_la_tarde.se_solapa_con(franja_de_la_manana) is False
