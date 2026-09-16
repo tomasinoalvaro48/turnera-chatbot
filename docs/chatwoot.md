@@ -12,7 +12,7 @@ Se usa un **Agent Bot** de Chatwoot:
 - La app responde por la **API REST** con el `api_access_token` del bot.
 - El **Dueño** es un `User` (agente humano) de Chatwoot: es a quien se le asigna la conversación cuando hay que derivarla (RNF07).
 
-Variables de ambiente: los nombres están en `env.template` y los valores en `.env`; los lee solo `src/main.py`.
+Variables de ambiente: los nombres están en `docs/env.template` y los valores en `.env`; los lee solo `src/main.py`.
 
 | Variable | Para qué |
 | --- | --- |

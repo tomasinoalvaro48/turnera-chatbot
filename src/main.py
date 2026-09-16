@@ -41,7 +41,7 @@ from infrastructure.api.dtos import MensajeEntrante
 ZONA_POR_DEFECTO = "America/Argentina/Buenos_Aires"
 
 MENSAJE_CHATWOOT_SIN_CONFIGURAR = (
-    "Chatwoot no está configurado: faltan variables de entorno (ver env.template)"
+    "Chatwoot no está configurado: faltan variables de entorno (ver docs/env.template)"
 )
 
 logger = logging.getLogger(__name__)

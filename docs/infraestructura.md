@@ -32,14 +32,14 @@ Convención de nombres: los módulos de Core van en español (`franja_horaria.py
 
 ## Configuración y secretos
 
-- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `env.template` documenta **nombres**, nunca valores, y lo mantiene el agente (ver [env-var.md](./env-var.md)).
+- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `docs/env.template` documenta **nombres**, nunca valores, y lo mantiene el agente (ver [env-var.md](./env-var.md)).
 - **El único que lee `.env` es `src/main.py`**: carga el archivo, resuelve las dependencias y las inyecta ya construidas. Ningún adapter lee el ambiente por su cuenta y el Core no sabe que existen variables de entorno.
 - La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
 - Si falta alguna variable de Chatwoot, la app arranca igual con una mensajería que falla recién al usarse (`MensajeriaSinConfigurar` en `main.py`): el desarrollo local y los tests no dependen del token.
 - Orden de integración acordado: **Chatwoot → Google Calendar → Google Sheets**.
 - Chatwoot es **self-hosted** (la API de Cloud requiere plan pago), con la imagen Community pineada. La definición de la instancia y su runbook viven en su repo propio, `chatwoot-selfhost`: no son parte de esta documentación. `CHATWOOT_BASE_URL` apunta a esa instancia.
 
-Variables previstas (se agregan a `env.template` cuando llega cada rebanada):
+Variables previstas (se agregan a `docs/env.template` cuando llega cada rebanada):
 
 | Variable | Rebanada | Para qué |
 | --- | --- | --- |
