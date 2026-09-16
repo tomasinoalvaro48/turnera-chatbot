@@ -187,3 +187,35 @@ def test_rechaza_la_falta_de_firma_antes_de_validar_el_payload():
 
     assert respuesta.status_code == 401
     assert procesador.mensajes == []
+
+
+# TRIANGULATE: bordes de la ventana anti-replay y de la marca.
+
+
+def test_acepta_una_firma_dentro_de_la_ventana():
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, UN_MENSAJE_ENTRANTE, marca=int(time.time()) - 200)
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [
+        MensajeEntrante(conversacion_id=7, texto="Hola, quiero un turno"),
+    ]
+
+
+def test_rechaza_un_webhook_con_una_marca_no_numerica():
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, UN_MENSAJE_ENTRANTE, marca="no-es-un-numero")
+
+    assert respuesta.status_code == 401
+    assert procesador.mensajes == []
+
+
+def test_rechaza_un_webhook_con_una_marca_del_futuro_lejano():
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, UN_MENSAJE_ENTRANTE, marca=int(time.time()) + 3600)
+
+    assert respuesta.status_code == 401
+    assert procesador.mensajes == []
