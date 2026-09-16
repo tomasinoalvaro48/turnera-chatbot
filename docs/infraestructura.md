@@ -32,26 +32,27 @@ Convención de nombres: los módulos de Core van en español (`franja_horaria.py
 
 ## Configuración y secretos
 
-- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `.env.example` documenta **nombres**, nunca valores.
+- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `docs/env.template` documenta **nombres**, nunca valores, y lo mantiene el agente (ver [env-var.md](./env-var.md)).
 - **El único que lee `.env` es `src/main.py`**: carga el archivo, resuelve las dependencias y las inyecta ya construidas. Ningún adapter lee el ambiente por su cuenta y el Core no sabe que existen variables de entorno.
 - La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
 - Si falta alguna variable de Chatwoot, la app arranca igual con una mensajería que falla recién al usarse (`MensajeriaSinConfigurar` en `main.py`): el desarrollo local y los tests no dependen del token.
 - Orden de integración acordado: **Chatwoot → Google Calendar → Google Sheets**.
 - Chatwoot es **self-hosted** (la API de Cloud requiere plan pago), con la imagen Community pineada. La definición de la instancia y su runbook viven en su repo propio, `chatwoot-selfhost`: no son parte de esta documentación. `CHATWOOT_BASE_URL` apunta a esa instancia.
 
-Variables previstas (se agregan al `.env.example` cuando llega cada rebanada):
+Variables previstas (se agregan a `docs/env.template` cuando llega cada rebanada):
 
 | Variable | Rebanada | Para qué |
 | --- | --- | --- |
 | `TIMEZONE` | ya existe | zona del negocio para el reloj y los `datetime` tz-aware |
 | `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_TOKEN` | S4a | API REST de Chatwoot (RNF06, RNF07) |
-| `CHATWOOT_WEBHOOK_TOKEN` | pendiente de decisión | verificar el origen del webhook: RNF01 pide el endpoint público, así que falta decidir si se agrega la verificación |
+| `CHATWOOT_WEBHOOK_SECRET` | S4c | verificar la firma de los webhooks entrantes (RNF01); contrato en [chatwoot.md](./chatwoot.md) |
+| `CHATWOOT_ASSIGNEE_USER_ID` | S4c | asignar al Dueño la conversación derivada (RNF07) |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | S2 | service account y calendario del negocio (RNF04, RNF05) |
 | `GOOGLE_SHEETS_ID` | S3 | planilla de configuración (RNF10) |
 
 ## API
 
-`POST /webhooks/chatwoot` es el punto de entrada del sistema (RNF01). En S1 llega el **transporte**: DTOs del payload, validación y códigos de respuesta.
+`POST /webhooks/chatwoot` es el punto de entrada del sistema (RNF01). En S1 llega el **transporte**: DTOs del payload, validación y códigos de respuesta. En S4c se agrega la verificación de la firma del Agent Bot (`X-Chatwoot-Signature`); el contrato está en [chatwoot.md](./chatwoot.md).
 
 La lógica de conversación (RNF02, RNF03: intención y contexto de la charla) es Core y **necesita especificación del Dueño**: hasta que exista, el endpoint delega en un colaborador inyectado que no decide nada y responde `202`. Ese colaborador se reemplaza en S4b; el endpoint y sus tests no cambian cuando llegue.
 
@@ -79,7 +80,8 @@ Las versiones nuevas se declaran fijadas (`==`), como `tzdata` y `pytest`: el en
 | --- | --- | --- |
 | S0 | Este documento y la alineación de `architecture.md` y `env-var.md` | mergeado (PR #23) |
 | S1 | `main.py`, API (webhook y health), `ClockPort`, adapters en memoria y tests de integración | mergeado (PR #27) |
-| S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | este PR |
+| S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | mergeado (PR #29) |
 | S2 | Adapter de Google Calendar (`CalendarPort`) | siguiente |
 | S3 | Adapter de Google Sheets (`AgendaPort`) | necesita el formato de la planilla (Dueño) |
 | S4b | Intención y contexto de la conversación (RNF02, RNF03) | necesita un `.feature` (Dueño) |
+| S4c | Verificación de la firma del webhook (RNF01) y asignación al Dueño (RNF07) | en curso |

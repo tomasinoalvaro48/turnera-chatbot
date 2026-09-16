@@ -1,10 +1,10 @@
 # Ubicación de las variables
 
-Las variables de ambiente se encuentran en un archivo .env en la carpeta raíz. Ese archivo está protegido por el harness y no puede ser leido ni modificado por el agente.
+Las variables de ambiente se encuentran en un archivo `.env` en la carpeta raíz. Ese archivo está protegido por el harness y no puede ser leído ni modificado por el agente.
 
-Para que el agente indique qué variables de entorno necesita, existe un archivo .env.example, que documenta los nombres (sin valores).
+La lista de nombres vive versionada en `docs/env.template`, que documenta **nombres, nunca valores**. La mantiene el agente: es el único lugar donde se declaran las variables y para qué rebanada nace cada una.
 
-El harness bloquea la escritura de `.env.example` igual que la de `.env`: el agente propone los nombres y el Dueño los pega. El agente sigue siendo responsable de decir qué variable hace falta, para qué y en qué rebanada.
+El harness bloquea toda ruta `.env*` (por eso la plantilla no se llama `.env.example` ni `.env.template`): el agente no puede escribir ni el `.env` real ni ninguna variante con ese prefijo. Por eso la plantilla vive en `docs/`, con un nombre sin punto.
 
 ## Quién las lee
 
