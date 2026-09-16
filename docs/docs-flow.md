@@ -15,3 +15,7 @@ Los tests pueden fijar un comportamiento que todavía no tiene regla escrita en 
 ## Huecos que se postergan
 
 Los huecos conocidos que se deciden postergar se registran como una fila en `docs/pendientes.md` y como una issue con la etiqueta `diferido`. Una regla de negocio nunca vive en `pendientes.md`: vive en `requirements.md`.
+
+## Acá se especifica, no se explica cómo hacer
+
+`docs/` es especificación: reglas de negocio, decisiones de arquitectura, contratos y convenciones. Los instructivos, runbooks y pasos de instalación **no** van acá: viven en el repo operativo que corresponda. Por ejemplo, la definición y el runbook de la instancia de Chatwoot están en el repo privado `chatwoot-selfhost`, no en este.

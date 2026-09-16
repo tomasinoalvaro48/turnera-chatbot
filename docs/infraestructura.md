@@ -37,6 +37,7 @@ Convención de nombres: los módulos de Core van en español (`franja_horaria.py
 - La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
 - Si falta alguna variable de Chatwoot, la app arranca igual con una mensajería que falla recién al usarse (`MensajeriaSinConfigurar` en `main.py`): el desarrollo local y los tests no dependen del token.
 - Orden de integración acordado: **Chatwoot → Google Calendar → Google Sheets**.
+- Chatwoot es **self-hosted** (la API de Cloud requiere plan pago), con la imagen Community pineada. La definición de la instancia y su runbook viven en su repo propio, `chatwoot-selfhost`: no son parte de esta documentación. `CHATWOOT_BASE_URL` apunta a esa instancia.
 
 Variables previstas (se agregan al `.env.example` cuando llega cada rebanada):
 
