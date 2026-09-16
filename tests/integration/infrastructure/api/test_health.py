@@ -17,7 +17,7 @@ class ProcesadorNulo:
 
 
 def test_el_health_responde_ok():
-    cliente = TestClient(create_app(ProcesadorNulo()))
+    cliente = TestClient(create_app(ProcesadorNulo(), "un-secreto"))
 
     respuesta = cliente.get("/health")
 

@@ -104,6 +104,14 @@ def construir_mensajeria() -> MessagingPort:
     return ChatwootMessaging(base_url=base_url, cuenta=cuenta, token=token)
 
 
+def construir_secreto_del_webhook() -> str:
+    """Secret del Agent Bot con el que se verifica la firma de los webhooks (RNF01)."""
+    secreto = os.environ.get("CHATWOOT_WEBHOOK_SECRET", "")
+    if not secreto:
+        logger.warning("Webhook sin secret: la firma no se va a poder verificar")
+    return secreto
+
+
 def construir_dependencias() -> Dependencias:
     """Arma el grafo con la configuracion del ambiente y los adapters de esta rebanada."""
     zona = ZoneInfo(os.environ.get("TIMEZONE", ZONA_POR_DEFECTO))
@@ -130,7 +138,7 @@ def build_app() -> FastAPI:
     load_dotenv()
     dependencias = construir_dependencias()
 
-    app = create_app(ConversacionSinEspecificar())
+    app = create_app(ConversacionSinEspecificar(), construir_secreto_del_webhook())
     app.state.dependencias = dependencias
     return app
 

@@ -1,13 +1,16 @@
 """Controlador del webhook de Chatwoot (RNF01).
 
-Solo traduce: valida el payload, extrae el mensaje y lo delega (regla 7 de
-docs/architecture.md). No decide que hacer con el mensaje: eso es la logica de
-conversacion, que todavia no existe (RNF02 y RNF03, rebanada S4b).
+Solo traduce: verifica la firma, valida el payload, extrae el mensaje y lo delega (regla 7 de
+docs/architecture.md). No decide que hacer con el mensaje: eso es la logica de conversacion,
+que todavia no existe (RNF02 y RNF03, rebanada S4b).
+
+La firma sigue el contrato de docs/chatwoot.md y se verifico contra Chatwoot v4.17.1.
 """
 
 from typing import Protocol
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import ValidationError
 
 from infrastructure.api.dtos import (
     EVENTO_DE_MENSAJE,
@@ -15,10 +18,16 @@ from infrastructure.api.dtos import (
     MensajeEntrante,
     PayloadDeChatwoot,
 )
+from infrastructure.api.firma_de_chatwoot import firma_valida
 
 router = APIRouter()
 
 RESPUESTA_RECIBIDO = {"estado": "recibido"}
+
+CABECERA_DE_MARCA = "X-Chatwoot-Timestamp"
+CABECERA_DE_FIRMA = "X-Chatwoot-Signature"
+MENSAJE_FIRMA_INVALIDA = "Firma de webhook invalida"
+MENSAJE_PAYLOAD_INVALIDO = "Payload de webhook invalido"
 
 
 class ProcesadorDeMensajes(Protocol):
@@ -37,9 +46,31 @@ def obtener_procesador(request: Request) -> ProcesadorDeMensajes:
     return request.app.state.procesar
 
 
+async def payload_verificado(request: Request) -> PayloadDeChatwoot:
+    """Verifica la firma sobre el cuerpo crudo y recien despues interpreta el payload.
+
+    El orden importa: primero se autentica el origen y despues se valida el contenido, asi
+    que un payload invalido sin firma valida se rechaza con 401 y no con 422.
+    """
+    cuerpo = await request.body()
+
+    if not firma_valida(
+        request.app.state.secreto_webhook,
+        request.headers.get(CABECERA_DE_MARCA),
+        request.headers.get(CABECERA_DE_FIRMA),
+        cuerpo,
+    ):
+        raise HTTPException(status_code=401, detail=MENSAJE_FIRMA_INVALIDA)
+
+    try:
+        return PayloadDeChatwoot.model_validate_json(cuerpo)
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail=MENSAJE_PAYLOAD_INVALIDO) from error
+
+
 @router.post("/webhooks/chatwoot", status_code=202)
 def recibir_webhook(
-    payload: PayloadDeChatwoot,
+    payload: PayloadDeChatwoot = Depends(payload_verificado),
     procesador: ProcesadorDeMensajes = Depends(obtener_procesador),
 ) -> dict[str, str]:
     """Recibe un evento de Chatwoot y delega los mensajes entrantes del cliente."""
