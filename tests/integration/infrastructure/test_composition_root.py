@@ -16,7 +16,7 @@ from infrastructure.adapters.chatwoot import ChatwootMessaging
 from main import build_app
 
 MENSAJE_CHATWOOT_SIN_CONFIGURAR = (
-    "Chatwoot no está configurado: faltan variables de entorno (ver .env.example)"
+    "Chatwoot no está configurado: faltan variables de entorno (ver env.template)"
 )
 
 
