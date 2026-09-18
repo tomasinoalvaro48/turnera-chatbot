@@ -13,7 +13,8 @@ La mensajeria sale de las variables de Chatwoot. Si falta alguna, la app arranca
 `MensajeriaSinConfigurar`: el desarrollo local no depende del token.
 
 El contexto de las conversaciones vive en memoria hasta que se decida el adapter definitivo
-(docs/conversacion.md), igual que la Agenda y el calendario.
+(docs/conversacion.md), igual que la Agenda y el calendario. La Agenda arranca ademas con la semilla
+`AGENDA_DE_DESARROLLO`: es un harcode temporal para poder probar el bot sin credenciales de Google.
 
 Los logs de consola se configuran aca y en ningun otro modulo (`configurar_logs`): sirven para ver
 contra la instancia de `chatwoot-selfhost` si el webhook entra, si la firma valida y si la respuesta
@@ -23,12 +24,17 @@ sale (docs/infraestructura.md). El nivel se toma de `LOG_LEVEL`.
 import logging
 import os
 from dataclasses import dataclass
+from datetime import date, time
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 
+from core.domain.agenda import Agenda
+from core.domain.dia_no_laboral import DiaNoLaboral
 from core.domain.errors import MensajeriaNoDisponibleError
+from core.domain.franja_horaria import FranjaHoraria
+from core.domain.jornada_laboral import JornadaLaboral
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
 from core.ports.clock_port import ClockPort
@@ -54,6 +60,21 @@ FORMATO_DE_LOG = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
 MENSAJE_CHATWOOT_SIN_CONFIGURAR = (
     "Chatwoot no está configurado: faltan variables de entorno (ver docs/env.template)"
+)
+
+# Semilla de DESARROLLO, harcodeada a proposito: la Agenda en memoria arranca vacia y todavia no hay
+# endpoint ni adapter de Sheets para cargarla, asi que sin esto el bot no puede ofrecer ningun
+# horario. Se borra cuando llegue el adapter de Google Sheets (S3, que necesita el formato de la
+# planilla del Dueno). No debe viajar a produccion con datos inventados: la franja es de ejemplo.
+AGENDA_DE_DESARROLLO = Agenda(
+    jornadas=(
+        JornadaLaboral(
+            franjas=(FranjaHoraria(time(10, 0), time(12, 0)),),
+            duracion_turno=30,
+            dias_habiles=frozenset({0, 1, 2, 3, 4, 5}),
+        ),
+    ),
+    dias_no_laborales=(DiaNoLaboral(fecha=date(2026, 12, 25), motivo="Navidad"),),
 )
 
 logger = logging.getLogger(__name__)
@@ -129,11 +150,16 @@ def construir_dependencias() -> Dependencias:
     logger.info("Agenda, calendario y contexto de conversacion en memoria: desarrollo local")
 
     reloj = SystemClock(zona)
-    agenda = InMemoryAgenda()
+    agenda = InMemoryAgenda(AGENDA_DE_DESARROLLO)
     calendario = InMemoryCalendar()
     mensajeria = construir_mensajeria()
     conversaciones = InMemoryConversacion()
     informar_turnos = InformarTurnos(agenda, calendario, reloj)
+
+    logger.warning(
+        "Agenda de DESARROLLO cargada (franja de 10:00 a 12:00 y 25/12/2026 no laboral): "
+        "se borra cuando llegue el adapter de Google Sheets (S3)"
+    )
 
     return Dependencias(
         reloj=reloj,
