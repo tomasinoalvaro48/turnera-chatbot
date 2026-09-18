@@ -128,12 +128,42 @@ pisaría el resultado del primero y una transición se perdería.
 
 Comportamiento en `features/conversacion/mensajes-simultaneos.feature`.
 
+## Dónde vive el contexto en producción
+
+El `ConversacionPort` es la inversión: cambiar de adapter no toca el Core. La elección del adapter,
+en cambio, es una decisión operativa. La comparación:
+
+| Opción | A favor | En contra |
+| --- | --- | --- |
+| Propiedades custom de la conversación en Chatwoot | Cero infraestructura nueva; el estado se ve y se corrige desde la UI de Chatwoot; sobrevive a los reinicios | Un viaje HTTP por mensaje; ata el estado al proveedor de mensajería; el `leer-modificar-escribir` no es atómico |
+| Redis con TTL | El TTL de 120 minutos es nativo; rápido; es el único que soporta más de un proceso del backend sin trabajo extra | Una pieza más que operar (aunque el compose de `chatwoot-selfhost` ya corre Redis para Chatwoot) |
+| Postgres o SQLite | Durable, consultable, junto al resto de los datos | Un job de limpieza para el TTL; un martillo para un estado que vive dos horas |
+| Memoria del proceso (lo que hay hoy) | Cero infraestructura; alcanza para desarrollo y para las pruebas con Chatwoot | Se pierde en cada reinicio y no sirve con más de un worker |
+
+Recomendación: **Redis con TTL** cuando el backend se despliegue junto a Chatwoot, porque la regla de
+los 120 minutos **es** un TTL y porque es el único que no obliga a cambiar nada cuando haya más de un
+proceso del backend. Para un piloto de un solo negocio y un solo proceso, las propiedades custom de
+Chatwoot son defendibles —el estado se ve en la UI, que es una ventaja operativa real para una sola
+persona operando—, pero si se eligen es una decisión deliberada y documentada, no la arquitectura
+final.
+
+Tres cosas que **no** cambian con la elección:
+
+- **La expiración es una regla del Core, no del store.** `actualizado_en` es un dato de la entidad y
+  el caso de uso compara contra el `ClockPort`: así el comportamiento se testea con un reloj fijo
+  (`expiracion-del-contexto.feature`). Un TTL del store es limpieza de basura, no la regla.
+- **La serialización también es del Core.** Un lock por `conversacion_id` alcanza mientras haya un
+  solo proceso; con varios hace falta un lock distribuido o una transacción del store.
+- El estado es dato personal (el borrador lleva el nombre, y el contexto el teléfono cuando llega):
+  lo que se elija tiene que poder olvidarlo, y los 120 minutos ayudan a eso.
+
 ## Lo que queda afuera
 
 - **Idempotencia ante reintentos de Chatwoot.** El contrato ([chatwoot.md](./chatwoot.md)) dice que
   Chatwoot reintenta ante `429` o `500`: una entrega repetida puede procesar el mismo mensaje dos
   veces. No está especificado todavía.
-- **Persistencia real del contexto** (Chatwoot custom attributes vs store propio).
+- **Persistencia real del contexto**: la comparación y la recomendación están en «Dónde vive el
+  contexto en producción»; falta decidirla y escribir el adapter.
 - **Adapter LLM** del intérprete.
 
 ## Cómo se prueba
