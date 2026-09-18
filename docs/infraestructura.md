@@ -49,6 +49,23 @@ Variables previstas (se agregan a `docs/env.template` cuando llega cada rebanada
 | `CHATWOOT_ASSIGNEE_USER_ID` | S4c | asignar al Dueño la conversación derivada (RNF07) |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | S2 | service account y calendario del negocio (RNF04, RNF05) |
 | `GOOGLE_SHEETS_ID` | S3 | planilla de configuración (RNF10) |
+| `LOG_LEVEL` | transversal | nivel de los logs de consola (por defecto `INFO`) |
+
+## Observabilidad
+
+Los logs de consola se configuran **solo en `src/main.py`** (`configurar_logs`, con
+`logging.basicConfig`): el nivel sale de `LOG_LEVEL` y por defecto es `INFO`. Los demás módulos piden
+su `logger` y nada más; no arman handlers ni formato.
+
+Sirven para verificar la integración a mano contra la instancia de `chatwoot-selfhost`: al arrancar
+se registra la zona horaria, los adapters en memoria y si Chatwoot quedó configurado; en el webhook,
+cada mensaje entrante, cada firma rechazada y cada payload inválido; y en el adapter de Chatwoot,
+cada llamada saliente con su código de respuesta.
+
+- **Nunca se registra el token ni el secret del webhook**, y el rechazo por firma no registra el
+  cuerpo crudo.
+- El texto del cliente es dato personal: las líneas que lo incluyen bajan a `DEBUG` o se retiran
+  cuando la instancia atienda clientes reales.
 
 ## API
 

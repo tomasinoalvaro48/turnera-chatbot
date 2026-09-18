@@ -12,6 +12,10 @@ S4b, que es quien lo va a consumir.
 
 La mensajeria sale de las variables de Chatwoot. Si falta alguna, la app arranca igual con
 `MensajeriaSinConfigurar`: el desarrollo local no depende del token.
+
+Los logs de consola se configuran aca y en ningun otro modulo (`configurar_logs`): sirven para ver
+contra la instancia de `chatwoot-selfhost` si el webhook entra, si la firma valida y si la respuesta
+sale (docs/infraestructura.md). El nivel se toma de `LOG_LEVEL`.
 """
 
 import logging
@@ -39,12 +43,24 @@ from infrastructure.api.app import create_app
 from infrastructure.api.dtos import MensajeEntrante
 
 ZONA_POR_DEFECTO = "America/Argentina/Buenos_Aires"
+NIVEL_DE_LOG_POR_DEFECTO = "INFO"
+FORMATO_DE_LOG = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
 MENSAJE_CHATWOOT_SIN_CONFIGURAR = (
     "Chatwoot no está configurado: faltan variables de entorno (ver docs/env.template)"
 )
 
 logger = logging.getLogger(__name__)
+
+
+def configurar_logs() -> None:
+    """Configura los logs de consola con el nivel de `LOG_LEVEL`.
+
+    `basicConfig` no hace nada si la raiz ya tiene handlers, asi que llamarlo de nuevo (los tests
+    construyen la app varias veces y uvicorn arma los suyos) no duplica lineas.
+    """
+    nivel = os.environ.get("LOG_LEVEL", NIVEL_DE_LOG_POR_DEFECTO).upper()
+    logging.basicConfig(level=nivel, format=FORMATO_DE_LOG, datefmt="%H:%M:%S")
 
 
 @dataclass(frozen=True)
@@ -101,6 +117,7 @@ def construir_mensajeria() -> MessagingPort:
         logger.warning("Chatwoot sin configurar: la mensajeria va a fallar si se usa")
         return MensajeriaSinConfigurar()
 
+    logger.info("Mensajeria: Chatwoot en %s (cuenta %s)", base_url, cuenta)
     return ChatwootMessaging(base_url=base_url, cuenta=cuenta, token=token)
 
 
@@ -115,6 +132,9 @@ def construir_secreto_del_webhook() -> str:
 def construir_dependencias() -> Dependencias:
     """Arma el grafo con la configuracion del ambiente y los adapters de esta rebanada."""
     zona = ZoneInfo(os.environ.get("TIMEZONE", ZONA_POR_DEFECTO))
+
+    logger.info("Zona horaria del negocio: %s", zona)
+    logger.info("Agenda y calendario en memoria: adapters de desarrollo local")
 
     reloj = SystemClock(zona)
     agenda = InMemoryAgenda()
@@ -134,12 +154,16 @@ def construir_dependencias() -> Dependencias:
 
 
 def build_app() -> FastAPI:
-    """Carga el `.env`, arma el grafo y construye la app."""
+    """Carga el `.env`, configura los logs, arma el grafo y construye la app."""
     load_dotenv()
+    configurar_logs()
     dependencias = construir_dependencias()
 
     app = create_app(ConversacionSinEspecificar(), construir_secreto_del_webhook())
     app.state.dependencias = dependencias
+    logger.info(
+        "proyecto-turnos listo: POST /webhooks/chatwoot recibe los eventos y GET /health responde"
+    )
     return app
 
 
