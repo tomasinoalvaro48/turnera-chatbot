@@ -23,6 +23,7 @@ from core.domain.agenda import Agenda
 from core.use_cases.informar_turnos import (
     DiaFueraDeJornada,
     DiaMarcadoNoLaboral,
+    DiaYaPasado,
     HorariosDisponibles,
     InformarTurnos,
 )
@@ -358,5 +359,44 @@ def test_el_horario_que_arranca_ahora_mismo_si_se_ofrece():
                 time(19, 0),
                 time(19, 30),
             ),
+        ),
+    )
+
+
+# Escenario: El cliente pide los turnos disponibles para un dia que ya paso (RN11).
+
+
+def test_informa_que_un_dia_ya_pasado_no_se_ofrece():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 10))).ejecutar(
+        [date(2026, 11, 12)]
+    )
+
+    assert resultado == (DiaYaPasado(fecha=date(2026, 11, 12), mensaje="Ese día ya pasó"),)
+
+
+# RN11 consecuencia 2: la marca del dia no laboral gana sobre la fecha pasada (RN09).
+
+
+def test_un_dia_no_laboral_del_pasado_informa_la_marca_y_no_el_paso():
+    agenda_port = FakeAgendaPort(
+        Agenda(
+            jornadas=(una_jornada(),),
+            dias_no_laborales=(un_dia_no_laboral(fecha=una_fecha(12, 11), motivo="Vacaciones"),),
+        )
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 10))).ejecutar(
+        [date(2026, 11, 12)]
+    )
+
+    assert resultado == (
+        DiaMarcadoNoLaboral(
+            fecha=date(2026, 11, 12),
+            motivo="Vacaciones",
+            mensaje="Ese día no se trabaja",
         ),
     )
