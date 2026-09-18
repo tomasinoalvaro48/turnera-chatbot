@@ -5,6 +5,10 @@ Calcula los horarios libres de una o mas fechas a partir de la jornada del Dueno
 parsea JSON de terceros y no sabe como se persisten los turnos ni la configuracion
 (docs/architecture.md, reglas 6 y 10).
 
+Los horarios de hoy que ya arrancaron no se ofrecen (RN10): el momento actual lo aporta un
+ClockPort inyectado, igual que en RegistrarTurno (RN03), para que el cliente no pueda elegir un
+horario que el registro va a rechazar.
+
 RF12 (docs/requirements.md): el cliente pide uno o mas dias y recibe la disponibilidad.
 Las causas por las que una fecha no tiene disponibilidad se informan por separado y con
 mensajes propios (RN07): la fecha esta marcada como no laboral en la Agenda
@@ -19,7 +23,7 @@ siguiente) todavia no esta cubierto por la especificacion de esta feature.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time
 
 from core.domain.agenda import Agenda
 from core.domain.dia_no_laboral import DiaNoLaboral
@@ -27,6 +31,7 @@ from core.domain.jornada_laboral import JornadaLaboral
 from core.domain.turno import Turno
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
+from core.ports.clock_port import ClockPort
 
 MENSAJE_DIA_FUERA_DE_JORNADA = "Ese día no es parte de la jornada laboral"
 MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
@@ -64,9 +69,12 @@ ResultadoDeFecha = HorariosDisponibles | DiaFueraDeJornada | DiaMarcadoNoLaboral
 class InformarTurnos:
     """Informa los horarios disponibles de una o mas fechas."""
 
-    def __init__(self, agenda_port: AgendaPort, calendar_port: CalendarPort) -> None:
+    def __init__(
+        self, agenda_port: AgendaPort, calendar_port: CalendarPort, clock_port: ClockPort
+    ) -> None:
         self._agenda_port = agenda_port
         self._calendar_port = calendar_port
+        self._clock_port = clock_port
 
     def ejecutar(self, fechas: Sequence[date]) -> tuple[ResultadoDeFecha, ...]:
         """Devuelve un resultado por causa y por fecha, en el orden en que se pidieron."""
@@ -120,14 +128,16 @@ class InformarTurnos:
     def _horarios_libres(
         self, jornadas: tuple[JornadaLaboral, ...], fecha: date
     ) -> tuple[time, ...]:
-        """Horarios de las franjas que ningun turno ocupado pisa."""
+        """Horarios de las franjas que ningun turno ocupado pisa y que no hayan pasado (RN10)."""
         ocupados = self._calendar_port.listar_turnos(fecha)
+        ahora = self._clock_port.ahora()
         libres = [
             hora
             for jornada in jornadas
             for franja in jornada.franjas
             for hora in self._inicios_de(franja.hora_inicio, franja.hora_fin, jornada.duracion_turno)
-            if not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
+            if not _ya_paso(hora, fecha, ahora)
+            and not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
         ]
         return tuple(sorted(libres))
 
@@ -152,6 +162,17 @@ class InformarTurnos:
             and _a_minutos(turno.hora_inicio.time()) < fin
             for turno in ocupados
         )
+
+
+def _ya_paso(hora: time, fecha: date, ahora: datetime) -> bool:
+    """RN10: un horario de hoy que ya arranco no se ofrece.
+
+    El limite es semiabierto, igual que RN01 y RN03: un turno que arranca justo ahora todavia se
+    puede registrar, asi que tambien se ofrece.
+    """
+    if fecha != ahora.date():
+        return False
+    return datetime.combine(fecha, hora, tzinfo=ahora.tzinfo) < ahora
 
 
 def _a_minutos(hora: time) -> int:

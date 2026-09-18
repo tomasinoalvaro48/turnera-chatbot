@@ -149,7 +149,7 @@ def construir_dependencias() -> Dependencias:
         registrar_turno=RegistrarTurno(calendario, reloj, agenda),
         registrar_jornada_laboral=RegistrarJornadaLaboral(agenda),
         registrar_dia_no_laboral=RegistrarDiaNoLaboral(agenda),
-        informar_turnos=InformarTurnos(agenda, calendario),
+        informar_turnos=InformarTurnos(agenda, calendario, reloj),
     )
 
 
