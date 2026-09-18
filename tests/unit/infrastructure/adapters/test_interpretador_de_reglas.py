@@ -124,3 +124,20 @@ def test_extrae_el_dia_y_la_hora_de_una_frase_coloquial():
 
 def test_un_mensaje_de_otro_tema_queda_como_desconocido():
     assert interpretar("¿a cuanto está el café?") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Casos borde del vocabulario: el interprete no puede romper con lo que el cliente escriba.
+
+
+def test_una_fecha_imposible_se_ignora_y_el_pedido_queda_sin_fecha():
+    """Un 45/13/2026 no existe: se descarta la fecha y el caso de uso vuelve a preguntar."""
+    assert interpretar("quiero un turno para el 45/13/2026") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO
+    )
+
+
+def test_el_dia_de_la_semana_se_reconoce_con_o_sin_tilde():
+    assert interpretar("quiero un turno el miercoles") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=2,
+    )
