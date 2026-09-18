@@ -12,7 +12,13 @@ no matcheen. El vocabulario crece con cada `.feature`: hoy cubre solo pedir un t
 import re
 from datetime import date, time
 
-from core.domain.conversacion import Conversacion, Intencion, TipoDeIntencion
+from core.domain.conversacion import (
+    Conversacion,
+    EstadoConversacion,
+    Intencion,
+    ReferenciaDeSemana,
+    TipoDeIntencion,
+)
 
 MESES = {
     "enero": 1,
@@ -44,6 +50,8 @@ DIAS_DE_SEMANA = {
 }
 
 _PIDE_TURNO = re.compile(r"\bturno\b", re.IGNORECASE)
+_HOY = re.compile(r"\bhoy\b", re.IGNORECASE)
+_LA_QUE_VIENE = re.compile(r"\b(?:el|la) que viene\b|\bsemana que viene\b", re.IGNORECASE)
 _FECHA_CON_ANIO = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 _DIA_Y_MES = re.compile(r"\b(\d{1,2}) de (" + "|".join(MESES) + r")\b", re.IGNORECASE)
 _DIA_DE_SEMANA = re.compile(r"\b(" + "|".join(DIAS_DE_SEMANA) + r")\b", re.IGNORECASE)
@@ -58,17 +66,25 @@ class InterpretadorDeReglas:
 
     def interpretar(self, texto: str, conversacion: Conversacion) -> Intencion:
         """Devuelve la intencion candidata con las expresiones que reconoce en el texto."""
-        if not _PIDE_TURNO.search(texto):
-            return Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+        semana = _semana(texto)
 
-        return Intencion(
-            tipo=TipoDeIntencion.PEDIR_TURNO,
-            fecha=_fecha(texto),
-            dia_y_mes=_dia_y_mes(texto),
-            dia_semana=_dia_de_semana(texto),
-            hora=_hora(texto),
-            nombre=_nombre(texto),
-        )
+        if _PIDE_TURNO.search(texto):
+            return Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO,
+                fecha=_fecha(texto),
+                dia_y_mes=_dia_y_mes(texto),
+                dia_semana=_dia_de_semana(texto),
+                semana=semana,
+                hora=_hora(texto),
+                nombre=_nombre(texto),
+            )
+
+        # La respuesta "el que viene" no menciona el turno: es la contestacion a la pregunta que el
+        # bot acaba de hacer, asi que solo significa algo en ese paso de la charla.
+        if semana is not None and conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA:
+            return Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, semana=semana)
+
+        return Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
 
 def _fecha(texto: str) -> date | None:
@@ -98,6 +114,15 @@ def _dia_de_semana(texto: str) -> int | None:
     if encontrado is None:
         return None
     return DIAS_DE_SEMANA[encontrado.group(1).lower()]
+
+
+def _semana(texto: str) -> ReferenciaDeSemana | None:
+    """Referencia explicita al dia de hoy o a la semana que viene."""
+    if _HOY.search(texto):
+        return ReferenciaDeSemana.HOY
+    if _LA_QUE_VIENE.search(texto):
+        return ReferenciaDeSemana.LA_QUE_VIENE
+    return None
 
 
 def _hora(texto: str) -> time | None:
