@@ -178,3 +178,11 @@ def test_reconoce_el_que_viene_cuando_el_bot_acaba_de_preguntar():
         tipo=TipoDeIntencion.PEDIR_TURNO,
         semana=ReferenciaDeSemana.LA_QUE_VIENE,
     )
+
+
+# Caso borde: fuera de la pregunta no hay nada que desambiguar.
+
+
+def test_el_que_viene_fuera_de_la_pregunta_no_significa_nada():
+    """`UNA_CONVERSACION` esta en ESPERANDO_INTENCION: ahi "el que viene" no cierra ninguna pregunta."""
+    assert interpretar("el que viene") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)

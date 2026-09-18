@@ -296,3 +296,62 @@ def test_el_cliente_que_elige_hoy_recibe_los_horarios_que_quedan_del_dia():
     conversacion = conversaciones.conversaciones_guardadas[-1]
     assert conversacion.estado is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
     assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 12))
+
+
+# Caso borde: el cliente pide hoy sin que se lo hayan preguntado.
+
+
+def test_el_cliente_que_pide_hoy_directamente_recibe_los_horarios_que_quedan():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para hoy": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, semana=ReferenciaDeSemana.HOY
+            )
+        },
+        ahora=a_las(15, 45, dia=12),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para hoy")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el jueves 12/11/2026:\n"
+            "16:00 - 16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    assert conversaciones.conversaciones_guardadas[-1].borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 12)
+    )
+
+
+# Caso borde: el dia pedido ya paso esta semana, asi que es el de la semana que viene.
+
+
+def test_un_dia_de_la_semana_que_ya_paso_esta_semana_es_el_de_la_proxima():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el lunes": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=0
+            )
+        },
+        ahora=a_las(12, 0, dia=13),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para el lunes")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el lunes 16/11/2026:\n"
+            "10:00 - 10:30 - 11:00 - 11:30 - 14:00 - 14:30 - 15:00 - 15:30 - 16:00 - 16:30 - "
+            "17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    assert conversaciones.conversaciones_guardadas[-1].borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 16)
+    )
