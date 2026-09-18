@@ -6,12 +6,14 @@ adapters leen el ambiente: reciben lo que necesitan ya construido.
 
 Se levanta con `uvicorn main:app` desde `src/`.
 
-Todavia no hay caso de uso de conversacion (RNF02 y RNF03): el webhook delega en
-`ConversacionSinEspecificar` y el grafo de casos de uso queda armado en `app.state` para
-S4b, que es quien lo va a consumir.
+El webhook delega en el caso de uso de conversacion a traves de `ProcesadorDeConversacion`, que
+traduce el DTO de la API a la llamada del Core (RNF02 y RNF03).
 
 La mensajeria sale de las variables de Chatwoot. Si falta alguna, la app arranca igual con
 `MensajeriaSinConfigurar`: el desarrollo local no depende del token.
+
+El contexto de las conversaciones vive en memoria hasta que se decida el adapter definitivo
+(docs/conversacion.md), igual que la Agenda y el calendario.
 
 Los logs de consola se configuran aca y en ningun otro modulo (`configurar_logs`): sirven para ver
 contra la instancia de `chatwoot-selfhost` si el webhook entra, si la firma valida y si la respuesta
@@ -30,17 +32,21 @@ from core.domain.errors import MensajeriaNoDisponibleError
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
 from core.ports.clock_port import ClockPort
+from core.ports.conversacion_port import ConversacionPort
 from core.ports.messaging_port import MessagingPort
 from core.use_cases.informar_turnos import InformarTurnos
+from core.use_cases.pedir_turno import PedirTurno
 from core.use_cases.registrar_dia_no_laboral import RegistrarDiaNoLaboral
 from core.use_cases.registrar_jornada_laboral import RegistrarJornadaLaboral
 from core.use_cases.registrar_turno import RegistrarTurno
 from infrastructure.adapters.chatwoot import ChatwootMessaging
 from infrastructure.adapters.in_memory_agenda import InMemoryAgenda
 from infrastructure.adapters.in_memory_calendar import InMemoryCalendar
+from infrastructure.adapters.in_memory_conversacion import InMemoryConversacion
+from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
 from infrastructure.adapters.system_clock import SystemClock
 from infrastructure.api.app import create_app
-from infrastructure.api.dtos import MensajeEntrante
+from infrastructure.api.procesador_de_conversacion import ProcesadorDeConversacion
 
 ZONA_POR_DEFECTO = "America/Argentina/Buenos_Aires"
 NIVEL_DE_LOG_POR_DEFECTO = "INFO"
@@ -71,26 +77,12 @@ class Dependencias:
     agenda: AgendaPort
     calendario: CalendarPort
     mensajeria: MessagingPort
+    conversaciones: ConversacionPort
     registrar_turno: RegistrarTurno
     registrar_jornada_laboral: RegistrarJornadaLaboral
     registrar_dia_no_laboral: RegistrarDiaNoLaboral
     informar_turnos: InformarTurnos
-
-
-class ConversacionSinEspecificar:
-    """Colaborador provisorio del webhook: registra el mensaje y no decide nada.
-
-    La logica de conversacion (RNF02 y RNF03) es Core y todavia no tiene especificacion,
-    asi que el transporte queda cerrado y testeado, pero sin interpretar nada. Se
-    reemplaza por el caso de uso de conversacion en S4b.
-    """
-
-    def procesar(self, mensaje: MensajeEntrante) -> None:
-        logger.info(
-            "Mensaje sin procesar de la conversacion %s: %r",
-            mensaje.conversacion_id,
-            mensaje.texto,
-        )
+    pedir_turno: PedirTurno
 
 
 class MensajeriaSinConfigurar:
@@ -134,22 +126,32 @@ def construir_dependencias() -> Dependencias:
     zona = ZoneInfo(os.environ.get("TIMEZONE", ZONA_POR_DEFECTO))
 
     logger.info("Zona horaria del negocio: %s", zona)
-    logger.info("Agenda y calendario en memoria: adapters de desarrollo local")
+    logger.info("Agenda, calendario y contexto de conversacion en memoria: desarrollo local")
 
     reloj = SystemClock(zona)
     agenda = InMemoryAgenda()
     calendario = InMemoryCalendar()
     mensajeria = construir_mensajeria()
+    conversaciones = InMemoryConversacion()
+    informar_turnos = InformarTurnos(agenda, calendario, reloj)
 
     return Dependencias(
         reloj=reloj,
         agenda=agenda,
         calendario=calendario,
         mensajeria=mensajeria,
+        conversaciones=conversaciones,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda),
         registrar_jornada_laboral=RegistrarJornadaLaboral(agenda),
         registrar_dia_no_laboral=RegistrarDiaNoLaboral(agenda),
-        informar_turnos=InformarTurnos(agenda, calendario, reloj),
+        informar_turnos=informar_turnos,
+        pedir_turno=PedirTurno(
+            conversaciones,
+            InterpretadorDeReglas(),
+            informar_turnos,
+            mensajeria,
+            reloj,
+        ),
     )
 
 
@@ -159,7 +161,10 @@ def build_app() -> FastAPI:
     configurar_logs()
     dependencias = construir_dependencias()
 
-    app = create_app(ConversacionSinEspecificar(), construir_secreto_del_webhook())
+    app = create_app(
+        ProcesadorDeConversacion(dependencias.pedir_turno),
+        construir_secreto_del_webhook(),
+    )
     app.state.dependencias = dependencias
     logger.info(
         "proyecto-turnos listo: POST /webhooks/chatwoot recibe los eventos y GET /health responde"
