@@ -14,7 +14,14 @@ from datetime import date, time
 import pytest
 from configuracion_global.turnos import a_las
 
-from core.domain.conversacion import Conversacion, Intencion, TipoDeIntencion
+from core.domain.conversacion import (
+    Conversacion,
+    EstadoConversacion,
+    Intencion,
+    PedidoDeTurno,
+    ReferenciaDeSemana,
+    TipoDeIntencion,
+)
 from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
 
 # El interprete recibe el contexto de la conversacion, pero el vocabulario de esta rebanada no lo
@@ -140,4 +147,34 @@ def test_el_dia_de_la_semana_se_reconoce_con_o_sin_tilde():
     assert interpretar("quiero un turno el miercoles") == Intencion(
         tipo=TipoDeIntencion.PEDIR_TURNO,
         dia_semana=2,
+    )
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_reconoce_hoy_como_referencia_del_dia():
+    assert interpretar("quiero un turno para hoy") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.HOY,
+    )
+
+
+# Escenario: el cliente desambigua y elige el jueves que viene.
+
+
+def test_reconoce_el_que_viene_cuando_el_bot_acaba_de_preguntar():
+    """La respuesta "el que viene" no dice "turno": solo se entiende con el contexto preguntado."""
+    esperando = Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=12),
+        estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+        borrador=PedidoDeTurno(dia_semana=3),
+    )
+
+    respuesta = InterpretadorDeReglas().interpretar("el que viene", esperando)
+
+    assert respuesta == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.LA_QUE_VIENE,
     )
