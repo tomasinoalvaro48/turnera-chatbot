@@ -43,6 +43,7 @@ from core.ports.conversacion_port import ConversacionPort
 from core.ports.datos_del_negocio_port import DatosDelNegocioPort
 from core.ports.messaging_port import MessagingPort
 from core.use_cases.informar_turnos import InformarTurnos
+from core.use_cases.consultar_disponibilidad import ConsultarDisponibilidad
 from core.use_cases.pedir_turno import PedirTurno
 from core.use_cases.registrar_dia_no_laboral import RegistrarDiaNoLaboral
 from core.use_cases.registrar_jornada_laboral import RegistrarJornadaLaboral
@@ -196,6 +197,7 @@ def construir_dependencias() -> Dependencias:
             reloj,
             registrar_turno,
             Saludar(datos_del_negocio, conversaciones, mensajeria),
+            ConsultarDisponibilidad(informar_turnos, conversaciones, mensajeria),
         ),
     )
 

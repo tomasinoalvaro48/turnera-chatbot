@@ -10,9 +10,9 @@ informan con el mensaje de su causa, sin que este caso de uso las evalue.
 
 Los textos de las respuestas son contenido del negocio y viven aca, no en el adapter de mensajeria.
 
-El saludo (`Saludar`) se atiende antes de este caso de uso: esta clase es la entrada del flujo de
-turnos. Las demas intenciones todavia no tienen caso de uso y se ignoran hasta que llegue su
-feature (mensaje-no-entendido, pedir-humano).
+El saludo (`Saludar`) y la consulta de disponibilidad (`ConsultarDisponibilidad`) se atienden antes
+de este caso de uso: esta clase es la entrada de la conversacion. Las demas intenciones todavia no
+tienen caso de uso y se ignoran (mensaje-no-entendido, pedir-humano).
 """
 
 from datetime import date, datetime, time, timedelta
@@ -33,11 +33,12 @@ from core.ports.clock_port import ClockPort
 from core.ports.conversacion_port import ConversacionPort
 from core.ports.interpretador_port import InterpretadorDeMensajes
 from core.ports.messaging_port import MessagingPort
+from core.use_cases.consultar_disponibilidad import ConsultarDisponibilidad
 from core.use_cases.informar_turnos import (
-    DiaMarcadoNoLaboral,
     HorariosDisponibles,
     InformarTurnos,
-    ResultadoDeFecha,
+    dia_con_fecha,
+    mensaje_de,
     ya_paso,
 )
 from core.use_cases.registrar_turno import MENSAJE_TURNO_EN_EL_PASADO, RegistrarTurno
@@ -46,10 +47,6 @@ from core.use_cases.saludar import Saludar
 MENSAJE_SIN_FECHA_HORA = "¿Para qué día y hora querés el turno?"
 MENSAJE_HOY_O_EL_QUE_VIENE = "¿Para hoy o el que viene?"
 MENSAJE_NOMBRE = "¿Cuál es tu nombre y apellido?"
-MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
-MENSAJE_DIA_NO_SE_TRABAJA_POR = "Ese día no se trabaja por {}"
-
-DIAS_DE_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 
 class PedirTurno:
@@ -64,6 +61,7 @@ class PedirTurno:
         reloj: ClockPort,
         registrar_turno: RegistrarTurno,
         saludar: Saludar,
+        consultar_disponibilidad: ConsultarDisponibilidad,
     ) -> None:
         self._conversaciones = conversaciones
         self._interpretador = interpretador
@@ -72,6 +70,7 @@ class PedirTurno:
         self._reloj = reloj
         self._registrar_turno = registrar_turno
         self._saludar = saludar
+        self._consultar_disponibilidad = consultar_disponibilidad
 
     def ejecutar(self, conversacion_id: int, texto: str, telefono: str | None = None) -> None:
         """Interpreta el texto, avanza el contexto de la conversacion y le responde al cliente.
@@ -92,6 +91,10 @@ class PedirTurno:
 
         if intencion.tipo is TipoDeIntencion.SALUDO:
             self._saludar.ejecutar(conversacion, ahora)
+            return
+
+        if intencion.tipo is TipoDeIntencion.CONSULTAR_DISPONIBILIDAD:
+            self._consultar_disponibilidad.ejecutar(conversacion, intencion.fechas, ahora)
             return
 
         if intencion.tipo is TipoDeIntencion.CONFIRMAR_TURNO:
@@ -199,7 +202,7 @@ class PedirTurno:
 
         self._avanzar(
             conversacion,
-            [self._mensaje_de(resultado) for resultado in resultados],
+            [mensaje_de(resultado) for resultado in resultados],
             (
                 EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
                 if pide_confirmar
@@ -228,7 +231,7 @@ class PedirTurno:
             # El dia entero esta marcado, fuera de jornada o ya paso: alcanza con su causa.
             self._avanzar(
                 conversacion,
-                [self._mensaje_de(resultado) for resultado in resultados],
+                [mensaje_de(resultado) for resultado in resultados],
                 EstadoConversacion.ESPERANDO_FECHA_HORA,
                 ahora,
             )
@@ -248,7 +251,7 @@ class PedirTurno:
             # El horario pedido no esta entre los libres: se le ofrecen los que si (RF13 y RF14).
             self._avanzar(
                 conversacion,
-                [_horarios_disponibles(disponibles)],
+                [mensaje_de(disponibles)],
                 EstadoConversacion.ESPERANDO_FECHA_HORA,
                 ahora,
             )
@@ -288,14 +291,6 @@ class PedirTurno:
         if intencion.dia_semana is not None:
             return _el_proximo_dia_de_la_semana(intencion.dia_semana, hoy)
         return None
-
-    def _mensaje_de(self, resultado: ResultadoDeFecha) -> str:
-        """Traduce el resultado del Core al texto que ve el cliente."""
-        if isinstance(resultado, HorariosDisponibles):
-            return _horarios_disponibles(resultado)
-        if isinstance(resultado, DiaMarcadoNoLaboral):
-            return _dia_no_laboral(resultado)
-        return resultado.mensaje
 
     def _avanzar(
         self,
@@ -350,27 +345,9 @@ def _hora_del_borrador(conversacion: Conversacion) -> time | None:
     return conversacion.borrador.hora if conversacion.borrador else None
 
 
-def _dia_con_fecha(fecha: date) -> str:
-    """Como nombra la especificacion un dia: "viernes 13/11/2026"."""
-    return f"{DIAS_DE_SEMANA[fecha.weekday()]} {fecha:%d/%m/%Y}"
-
-
 def _confirmacion(fecha: date, hora: time, nombre: str) -> str:
     """Pregunta de confirmacion del horario y el nombre que dicto el cliente."""
     return (
-        f"Está disponible. ¿Confirmás el turno del {_dia_con_fecha(fecha)} "
+        f"Está disponible. ¿Confirmás el turno del {dia_con_fecha(fecha)} "
         f"a las {hora:%H:%M} a nombre de {nombre}?"
     )
-
-
-def _horarios_disponibles(resultado: HorariosDisponibles) -> str:
-    """Mensaje de la especificacion: el dia con su nombre y los horarios separados por guiones."""
-    horarios = " - ".join(hora.strftime("%H:%M") for hora in resultado.horarios)
-    return f"Horarios disponibles para el {_dia_con_fecha(resultado.fecha)}:\n{horarios}"
-
-
-def _dia_no_laboral(resultado: DiaMarcadoNoLaboral) -> str:
-    """RN05: el motivo es opcional, y cuando esta se informa con el."""
-    if resultado.motivo:
-        return MENSAJE_DIA_NO_SE_TRABAJA_POR.format(resultado.motivo)
-    return MENSAJE_DIA_NO_SE_TRABAJA

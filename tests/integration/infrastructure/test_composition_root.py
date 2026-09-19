@@ -119,3 +119,16 @@ def test_un_saludo_llega_hasta_la_mensajeria(monkeypatch):
     with pytest.raises(MensajeriaNoDisponibleError):
         app.state.procesar.procesar(MensajeEntrante(conversacion_id=7, texto="Hola"))
 
+
+def test_una_consulta_de_disponibilidad_llega_hasta_la_mensajeria(monkeypatch):
+    monkeypatch.setenv("CHATWOOT_BASE_URL", "")
+    monkeypatch.setenv("CHATWOOT_ACCOUNT_ID", "")
+    monkeypatch.setenv("CHATWOOT_API_TOKEN", "")
+
+    app = build_app()
+
+    with pytest.raises(MensajeriaNoDisponibleError):
+        app.state.procesar.procesar(
+            MensajeEntrante(conversacion_id=7, texto="disponibilidad para el 13/11/2026")
+        )
+

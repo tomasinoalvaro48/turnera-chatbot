@@ -78,6 +78,30 @@ ResultadoDeFecha = (
 )
 
 
+MENSAJE_DIA_NO_SE_TRABAJA_POR = "Ese día no se trabaja por {}"
+
+DIAS_DE_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def dia_con_fecha(fecha: date) -> str:
+    """Como nombra la especificacion un dia: "viernes 13/11/2026"."""
+    return f"{DIAS_DE_SEMANA[fecha.weekday()]} {fecha:%d/%m/%Y}"
+
+
+def mensaje_de(resultado: ResultadoDeFecha) -> str:
+    """Traduce el resultado del Core al texto que ve el cliente.
+
+    La comparten `PedirTurno` y `ConsultarDisponibilidad`: el texto de la disponibilidad vive en
+    un solo lugar y no se puede desincronizar entre las dos respuestas.
+    """
+    if isinstance(resultado, HorariosDisponibles):
+        horarios = " - ".join(hora.strftime("%H:%M") for hora in resultado.horarios)
+        return f"Horarios disponibles para el {dia_con_fecha(resultado.fecha)}:\n{horarios}"
+    if isinstance(resultado, DiaMarcadoNoLaboral) and resultado.motivo:
+        return MENSAJE_DIA_NO_SE_TRABAJA_POR.format(resultado.motivo)
+    return resultado.mensaje
+
+
 class InformarTurnos:
     """Informa los horarios disponibles de una o mas fechas."""
 
