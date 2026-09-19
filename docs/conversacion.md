@@ -152,4 +152,5 @@ src/core/ports/interpretador_port.py       InterpretadorDeMensajes
 src/core/use_cases/pedir_turno.py          PedirTurno
 src/infrastructure/adapters/in_memory_conversacion.py
 src/infrastructure/adapters/interpretador_de_reglas.py
+src/infrastructure/api/procesador_de_conversacion.py
 ```

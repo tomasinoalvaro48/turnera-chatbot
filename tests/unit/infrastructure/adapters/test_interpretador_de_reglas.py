@@ -1,0 +1,143 @@
+"""Tests unitarios del interprete de reglas.
+
+Traduccion texto -> intencion (RNF02) sin puertos y sin red: es una funcion pura del texto y del
+contexto (docs/conversacion.md). Las frases son las de
+/features/conversacion/pedir-turno.feature; el vocabulario del resto de las features llega con su
+propia rebanada.
+
+Los valores de la especificacion se afirman como literales propios de este archivo: si importaramos
+las constantes de produccion, el test verificaria que el codigo coincide consigo mismo.
+"""
+
+from datetime import date, time
+
+import pytest
+from configuracion_global.turnos import a_las
+
+from core.domain.conversacion import Conversacion, Intencion, TipoDeIntencion
+from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
+
+# El interprete recibe el contexto de la conversacion, pero el vocabulario de esta rebanada no lo
+# necesita: las reglas que dependen del paso de la charla llegan con su feature.
+UNA_CONVERSACION = Conversacion(conversacion_id=7, actualizado_en=a_las(12, 0, dia=9))
+
+
+def interpretar(texto):
+    return InterpretadorDeReglas().interpretar(texto, UNA_CONVERSACION)
+
+
+# Escenario: el cliente pide un turno pero no especifica fecha ni hora.
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "quiero sacar un turno",
+        "quiero un turno",
+        "quiero otro turno",
+        "Quiero un turno",
+    ],
+)
+def test_reconoce_que_el_cliente_quiere_un_turno(texto):
+    assert interpretar(texto) == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO)
+
+
+# Escenario: el Cliente pide turno para una fecha con disponibilidad parcial.
+
+
+def test_extrae_la_fecha_escrita_con_anio():
+    assert interpretar("quiero un turno para el 13/11/2026") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+    )
+
+
+# Escenario: el Cliente pide turno para un dia no laboral con motivo.
+
+
+def test_extrae_el_dia_y_el_mes_sin_anio():
+    assert interpretar("quiero un turno para el 10 de octubre") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_y_mes=(10, 10),
+    )
+
+
+# Escenario: El cliente solicita un turno para un dia de la semana.
+
+
+def test_extrae_el_dia_de_la_semana():
+    assert interpretar("quiero un turno para el viernes") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+    )
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_extrae_el_dia_de_la_semana_de_un_pedido_con_verbo_compuesto():
+    assert interpretar("quiero sacar un turno para el jueves") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=3,
+    )
+
+
+# Escenario: El cliente solicita un turno para una fecha y hora especifica disponible.
+
+
+def test_extrae_la_hora():
+    assert interpretar("Quiero un turno para el 13/11/2026 a las 15:30") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+        hora=time(15, 30),
+    )
+
+
+# Escenario: El cliente solicita un turno diciendo su nombre y apellido.
+
+
+def test_extrae_el_nombre_del_cliente():
+    assert interpretar(
+        "Quiero un turno para el 13/11/2026 a las 15:30 a nombre de Rita Pavone"
+    ) == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+        hora=time(15, 30),
+        nombre="Rita Pavone",
+    )
+
+
+# docs/conversacion.md usa esta frase como ejemplo de referencia relativa: el dia y la hora se
+# extraen como expresiones y el Core los resuelve.
+
+
+def test_extrae_el_dia_y_la_hora_de_una_frase_coloquial():
+    assert interpretar("quiero un turno jueves 18:00hs") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=3,
+        hora=time(18, 0),
+    )
+
+
+# Escenario: el cliente realiza un mensaje que el bot no puede interpretar.
+
+
+def test_un_mensaje_de_otro_tema_queda_como_desconocido():
+    assert interpretar("¿a cuanto está el café?") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Casos borde del vocabulario: el interprete no puede romper con lo que el cliente escriba.
+
+
+def test_una_fecha_imposible_se_ignora_y_el_pedido_queda_sin_fecha():
+    """Un 45/13/2026 no existe: se descarta la fecha y el caso de uso vuelve a preguntar."""
+    assert interpretar("quiero un turno para el 45/13/2026") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO
+    )
+
+
+def test_el_dia_de_la_semana_se_reconoce_con_o_sin_tilde():
+    assert interpretar("quiero un turno el miercoles") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=2,
+    )
