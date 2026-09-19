@@ -92,3 +92,4 @@ class Conversacion:
     actualizado_en: datetime
     estado: EstadoConversacion = EstadoConversacion.ESPERANDO_INTENCION
     borrador: PedidoDeTurno | None = None
+    telefono: str | None = None

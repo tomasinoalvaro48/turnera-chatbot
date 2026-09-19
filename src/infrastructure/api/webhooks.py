@@ -58,6 +58,9 @@ async def payload_verificado(request: Request) -> PayloadDeChatwoot:
     que un payload invalido sin firma valida se rechaza con 401 y no con 422.
     """
     cuerpo = await request.body()
+    # El payload crudo sirve para contrastar el DTO contra una instancia real (docs/chatwoot.md,
+    # "Contrastar el DTO con un payload real"). Es dato personal del cliente: va en DEBUG.
+    logger.debug("Payload crudo de Chatwoot: %s", cuerpo.decode("utf-8", errors="replace"))
 
     if not firma_valida(
         request.app.state.secreto_webhook,
@@ -102,6 +105,7 @@ def recibir_webhook(
         MensajeEntrante(
             conversacion_id=payload.conversation.id,
             texto=payload.content or "",
+            telefono=payload.sender.phone_number if payload.sender else None,
         )
     )
     return RESPUESTA_RECIBIDO
