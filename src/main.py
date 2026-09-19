@@ -31,6 +31,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from core.domain.agenda import Agenda
+from core.domain.datos_del_negocio import DatosDelNegocio
 from core.domain.dia_no_laboral import DiaNoLaboral
 from core.domain.errors import MensajeriaNoDisponibleError
 from core.domain.franja_horaria import FranjaHoraria
@@ -39,6 +40,7 @@ from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
 from core.ports.clock_port import ClockPort
 from core.ports.conversacion_port import ConversacionPort
+from core.ports.datos_del_negocio_port import DatosDelNegocioPort
 from core.ports.messaging_port import MessagingPort
 from core.use_cases.informar_turnos import InformarTurnos
 from core.use_cases.pedir_turno import PedirTurno
@@ -49,6 +51,7 @@ from infrastructure.adapters.chatwoot import ChatwootMessaging
 from infrastructure.adapters.in_memory_agenda import InMemoryAgenda
 from infrastructure.adapters.in_memory_calendar import InMemoryCalendar
 from infrastructure.adapters.in_memory_conversacion import InMemoryConversacion
+from infrastructure.adapters.in_memory_datos_del_negocio import InMemoryDatosDelNegocio
 from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
 from infrastructure.adapters.system_clock import SystemClock
 from infrastructure.api.app import create_app
@@ -77,6 +80,15 @@ AGENDA_DE_DESARROLLO = Agenda(
     dias_no_laborales=(DiaNoLaboral(fecha=date(2026, 12, 25), motivo="Navidad"),),
 )
 
+# Datos del negocio de DESARROLLO, harcodeados a proposito: todavia no hay adapter de Sheets y el
+# saludo necesita el nombre del Dueno. Se reemplazan cuando llegue S3 (issue #42). El nombre del
+# Dueno es el que fija features/conversacion/saludo.feature.
+DATOS_DEL_NEGOCIO_DE_DESARROLLO = DatosDelNegocio(
+    nombre_del_negocio="Peluquería de Desarrollo",
+    nombre_del_dueno="Santiago",
+    ubicacion="Dirección de ejemplo",
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -96,6 +108,7 @@ class Dependencias:
 
     reloj: ClockPort
     agenda: AgendaPort
+    datos_del_negocio: DatosDelNegocioPort
     calendario: CalendarPort
     mensajeria: MessagingPort
     conversaciones: ConversacionPort
@@ -151,6 +164,7 @@ def construir_dependencias() -> Dependencias:
 
     reloj = SystemClock(zona)
     agenda = InMemoryAgenda(AGENDA_DE_DESARROLLO)
+    datos_del_negocio = InMemoryDatosDelNegocio(DATOS_DEL_NEGOCIO_DE_DESARROLLO)
     calendario = InMemoryCalendar()
     mensajeria = construir_mensajeria()
     conversaciones = InMemoryConversacion()
@@ -165,6 +179,7 @@ def construir_dependencias() -> Dependencias:
     return Dependencias(
         reloj=reloj,
         agenda=agenda,
+        datos_del_negocio=datos_del_negocio,
         calendario=calendario,
         mensajeria=mensajeria,
         conversaciones=conversaciones,
