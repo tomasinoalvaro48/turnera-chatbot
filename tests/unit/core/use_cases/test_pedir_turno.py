@@ -702,3 +702,61 @@ def test_si_el_horario_se_ocupo_mientras_el_cliente_pensaba_no_se_registra():
             "17:30 - 18:00 - 18:30 - 19:00 - 19:30",
         )
     ]
+
+
+# Casos borde de la confirmacion: sin identidad, con el horario ya vencido y sin horario.
+
+
+def test_sin_telefono_no_se_registra_ni_se_avisa():
+    """Hueco #41: sin identidad verificable el turno no se registra y el aviso queda pendiente."""
+    pedir_turno, _, mensajeria, calendario = un_confirmador(
+        {"sí": Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)},
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 0), nombre="Rita Pavone"
+        ),
+        telefono=None,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="sí")
+
+    assert calendario.turnos_guardados == []
+    assert mensajeria.mensajes == []
+
+
+def test_un_horario_del_borrador_que_ya_paso_no_se_registra():
+    """Si el cliente tarda y el horario quedo atras, no se registra y se le ofrecen los que quedan."""
+    pedir_turno, _, mensajeria, calendario = un_confirmador(
+        {"sí": Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)},
+        ahora=a_las(16, 0, dia=13),
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 0), nombre="Rita Pavone"
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="sí", telefono="+5493402666666")
+
+    assert calendario.turnos_guardados == []
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el viernes 13/11/2026:\n"
+            "16:00 - 16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+
+
+def test_una_confirmacion_sin_horario_en_el_contexto_vuelve_a_preguntar():
+    """El contexto llego a "confirmando_turno" sin fecha ni hora: se le vuelve a preguntar."""
+    pedir_turno, conversaciones, mensajeria, calendario = un_confirmador(
+        {"sí": Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)},
+        borrador=PedidoDeTurno(nombre="Rita Pavone"),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="sí", telefono="+5493402666666")
+
+    assert calendario.turnos_guardados == []
+    assert mensajeria.mensajes == [(CONVERSACION, "¿Para qué día y hora querés el turno?")]
+    assert (
+        conversaciones.conversaciones_guardadas[-1].estado
+        is EstadoConversacion.ESPERANDO_FECHA_HORA
+    )
