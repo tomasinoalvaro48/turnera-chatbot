@@ -38,6 +38,7 @@ from core.domain.conversacion import (
     TipoDeIntencion,
 )
 from core.domain.turno import Turno
+from core.use_cases.consultar_disponibilidad import ConsultarDisponibilidad
 from core.use_cases.informar_turnos import InformarTurnos
 from core.use_cases.pedir_turno import PedirTurno
 from core.use_cases.registrar_turno import RegistrarTurno
@@ -95,6 +96,9 @@ def un_pedidor(intenciones, ahora=HOY, agenda=None, ocupados=None, conversacion=
         reloj=reloj,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
         saludar=Saludar(FakeDatosDelNegocio(DATOS_DEL_NEGOCIO_DE_PRUEBA), conversaciones, mensajeria),
+        consultar_disponibilidad=ConsultarDisponibilidad(
+            InformarTurnos(agenda_port, calendario, reloj), conversaciones, mensajeria
+        ),
     )
     return pedir_turno, conversaciones, mensajeria
 
@@ -130,6 +134,9 @@ def un_confirmador(
         reloj=reloj,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
         saludar=Saludar(FakeDatosDelNegocio(DATOS_DEL_NEGOCIO_DE_PRUEBA), conversaciones, mensajeria),
+        consultar_disponibilidad=ConsultarDisponibilidad(
+            InformarTurnos(agenda_port, calendario, reloj), conversaciones, mensajeria
+        ),
     )
     return pedir_turno, conversaciones, mensajeria, calendario
 

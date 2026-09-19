@@ -66,6 +66,10 @@ _CONFIRMA = re.compile(
     r"^\s*(si|sí|dale|confirmo|ok|de acuerdo|listo)\s*[.!]*\s*$", re.IGNORECASE
 )
 
+_CONSULTA = re.compile(
+    r"disponibilidad|turnos\s+disponibles|qu[eé]\s+turnos|conocer los turnos", re.IGNORECASE
+)
+
 # El saludo es la presentacion del cliente: se reconoce al principio del mensaje.
 _SALUDO = re.compile(r"^\s*(hola|buenas|buen d[ií]a|hey)\b", re.IGNORECASE)
 
@@ -89,6 +93,10 @@ class InterpretadorDeReglas:
         # El cliente saluda: si ademas pide un turno, gana el pedido (el saludo no pide nada).
         if _SALUDO.search(texto) and not _PIDE_TURNO.search(texto):
             return Intencion(tipo=TipoDeIntencion.SALUDO)
+
+        # El cliente pide la disponibilidad de uno o mas dias: no es un pedido de turno.
+        if _CONSULTA.search(texto):
+            return Intencion(tipo=TipoDeIntencion.CONSULTAR_DISPONIBILIDAD, fechas=_fechas(texto))
 
         # El bot acaba de preguntar "¿Cual es tu nombre y apellido?": lo que sigue es el nombre,
         # salvo que el cliente este corrigiendo el dia o la hora.
@@ -139,6 +147,17 @@ def _fecha(texto: str) -> date | None:
         return date(anio, mes, dia)
     except ValueError:
         return None
+
+
+def _fechas(texto: str) -> tuple[date, ...]:
+    """Todas las fechas completas del texto ("13/11/2026 y el 14/11/2026")."""
+    fechas = []
+    for dia, mes, anio in _FECHA_CON_ANIO.findall(texto):
+        try:
+            fechas.append(date(int(anio), int(mes), int(dia)))
+        except ValueError:
+            continue
+    return tuple(fechas)
 
 
 def _dia_y_mes(texto: str) -> tuple[int, int] | None:

@@ -31,6 +31,7 @@ class TipoDeIntencion(StrEnum):
 
     PEDIR_TURNO = "pedir_turno"
     CONFIRMAR_TURNO = "confirmar_turno"
+    CONSULTAR_DISPONIBILIDAD = "consultar_disponibilidad"
     SALUDO = "saludo"
     DESCONOCIDA = "desconocida"
 
@@ -63,6 +64,7 @@ class Intencion:
     semana: ReferenciaDeSemana | None = None
     hora: time | None = None
     nombre: str | None = None
+    fechas: tuple[date, ...] = ()   # una o mas fechas literales ("13/11/2026 y el 14/11/2026")
 
 
 @dataclass(frozen=True)
