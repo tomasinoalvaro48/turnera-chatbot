@@ -14,7 +14,7 @@ Todavia no hay caso de uso para las otras intenciones: se ignoran hasta que lleg
 (mensaje-no-entendido, pedir-humano).
 """
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from core.domain.conversacion import (
     Conversacion,
@@ -33,10 +33,13 @@ from core.use_cases.informar_turnos import (
     HorariosDisponibles,
     InformarTurnos,
     ResultadoDeFecha,
+    ya_paso,
 )
+from core.use_cases.registrar_turno import MENSAJE_TURNO_EN_EL_PASADO
 
 MENSAJE_SIN_FECHA_HORA = "¿Para qué día y hora querés el turno?"
 MENSAJE_HOY_O_EL_QUE_VIENE = "¿Para hoy o el que viene?"
+MENSAJE_NOMBRE = "¿Cuál es tu nombre y apellido?"
 MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
 MENSAJE_DIA_NO_SE_TRABAJA_POR = "Ese día no se trabaja por {}"
 
@@ -80,11 +83,15 @@ class PedirTurno:
                 [MENSAJE_HOY_O_EL_QUE_VIENE],
                 EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
                 ahora,
-                borrador=PedidoDeTurno(dia_semana=intencion.dia_semana),
+                borrador=PedidoDeTurno(dia_semana=intencion.dia_semana, hora=intencion.hora),
             )
             return
 
-        fecha = self._fecha_de(intencion, ahora.date(), conversacion)
+        # La fecha y la hora pueden venir en este mensaje o estar ya elegidas en el borrador: cuando
+        # el cliente responde el nombre, el borrador es el que sabe que dia y a que hora.
+        fecha = self._fecha_de(intencion, ahora.date(), conversacion) or _fecha_del_borrador(
+            conversacion
+        )
         if fecha is None:
             self._avanzar(
                 conversacion,
@@ -92,6 +99,11 @@ class PedirTurno:
                 EstadoConversacion.ESPERANDO_FECHA_HORA,
                 ahora,
             )
+            return
+
+        hora = intencion.hora or _hora_del_borrador(conversacion)
+        if hora is not None:
+            self._elegir_la_hora(conversacion, fecha, hora, intencion.nombre, ahora)
             return
 
         self._informar_la_fecha(conversacion, fecha, ahora)
@@ -111,6 +123,69 @@ class PedirTurno:
             ),
             ahora,
             borrador=PedidoDeTurno(fecha=fecha) if pide_confirmar else None,
+        )
+
+    def _elegir_la_hora(
+        self,
+        conversacion: Conversacion,
+        fecha: date,
+        hora: time,
+        nombre: str | None,
+        ahora: datetime,
+    ) -> None:
+        """El cliente eligio un horario concreto: se valida contra la disponibilidad del dia."""
+        resultados = self._informar_turnos.ejecutar([fecha])
+        disponibles = next(
+            (resultado for resultado in resultados if isinstance(resultado, HorariosDisponibles)),
+            None,
+        )
+
+        if disponibles is None:
+            # El dia entero esta marcado, fuera de jornada o ya paso: alcanza con su causa.
+            self._avanzar(
+                conversacion,
+                [self._mensaje_de(resultado) for resultado in resultados],
+                EstadoConversacion.ESPERANDO_FECHA_HORA,
+                ahora,
+            )
+            return
+
+        if ya_paso(fecha, hora, ahora):
+            # RN03: es el mismo texto con el que RegistrarTurno rechaza el turno del pasado.
+            self._avanzar(
+                conversacion,
+                [MENSAJE_TURNO_EN_EL_PASADO],
+                EstadoConversacion.ESPERANDO_FECHA_HORA,
+                ahora,
+            )
+            return
+
+        if hora not in disponibles.horarios:
+            # El horario pedido no esta entre los libres: se le ofrecen los que si (RF13 y RF14).
+            self._avanzar(
+                conversacion,
+                [_horarios_disponibles(disponibles)],
+                EstadoConversacion.ESPERANDO_FECHA_HORA,
+                ahora,
+            )
+            return
+
+        if nombre is None:
+            self._avanzar(
+                conversacion,
+                [MENSAJE_NOMBRE],
+                EstadoConversacion.ESPERANDO_NOMBRE,
+                ahora,
+                borrador=PedidoDeTurno(fecha=fecha, hora=hora),
+            )
+            return
+
+        self._avanzar(
+            conversacion,
+            [_confirmacion(fecha, hora, nombre)],
+            EstadoConversacion.CONFIRMANDO_TURNO,
+            ahora,
+            borrador=PedidoDeTurno(fecha=fecha, hora=hora, nombre=nombre),
         )
 
     def _fecha_de(self, intencion: Intencion, hoy: date, conversacion: Conversacion) -> date | None:
@@ -175,11 +250,33 @@ def _el_dia_de_la_semana_que_viene(dia_semana: int, hoy: date) -> date:
     return hoy + timedelta(days=(dia_semana - hoy.weekday()) % 7 or 7)
 
 
+def _fecha_del_borrador(conversacion: Conversacion) -> date | None:
+    """La fecha ya elegida, si la hay: el cliente puede estar respondiendo el nombre."""
+    return conversacion.borrador.fecha if conversacion.borrador else None
+
+
+def _hora_del_borrador(conversacion: Conversacion) -> time | None:
+    """La hora ya elegida, si la hay."""
+    return conversacion.borrador.hora if conversacion.borrador else None
+
+
+def _dia_con_fecha(fecha: date) -> str:
+    """Como nombra la especificacion un dia: "viernes 13/11/2026"."""
+    return f"{DIAS_DE_SEMANA[fecha.weekday()]} {fecha:%d/%m/%Y}"
+
+
+def _confirmacion(fecha: date, hora: time, nombre: str) -> str:
+    """Pregunta de confirmacion del horario y el nombre que dicto el cliente."""
+    return (
+        f"Está disponible. ¿Confirmás el turno del {_dia_con_fecha(fecha)} "
+        f"a las {hora:%H:%M} a nombre de {nombre}?"
+    )
+
+
 def _horarios_disponibles(resultado: HorariosDisponibles) -> str:
     """Mensaje de la especificacion: el dia con su nombre y los horarios separados por guiones."""
-    dia = DIAS_DE_SEMANA[resultado.fecha.weekday()]
     horarios = " - ".join(hora.strftime("%H:%M") for hora in resultado.horarios)
-    return f"Horarios disponibles para el {dia} {resultado.fecha:%d/%m/%Y}:\n{horarios}"
+    return f"Horarios disponibles para el {_dia_con_fecha(resultado.fecha)}:\n{horarios}"
 
 
 def _dia_no_laboral(resultado: DiaMarcadoNoLaboral) -> str:

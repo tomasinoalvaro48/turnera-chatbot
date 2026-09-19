@@ -146,7 +146,7 @@ class InformarTurnos:
             for jornada in jornadas
             for franja in jornada.franjas
             for hora in self._inicios_de(franja.hora_inicio, franja.hora_fin, jornada.duracion_turno)
-            if not _ya_paso(hora, fecha, ahora)
+            if not ya_paso(fecha, hora, ahora)
             and not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
         ]
         return tuple(sorted(libres))
@@ -183,14 +183,13 @@ def _fuera_de_jornada(agenda: Agenda, fecha: date) -> DiaFueraDeJornada:
     )
 
 
-def _ya_paso(hora: time, fecha: date, ahora: datetime) -> bool:
-    """RN10: un horario de hoy que ya arranco no se ofrece.
+def ya_paso(fecha: date, hora: time, ahora: datetime) -> bool:
+    """RN03 y RN10: ese dia y esa hora ya quedaron atras del momento actual.
 
-    El limite es semiabierto, igual que RN01 y RN03: un turno que arranca justo ahora todavia se
-    puede registrar, asi que tambien se ofrece.
+    Es la misma comparacion que hace `RegistrarTurno` para rechazar un turno del pasado y la que
+    usa este caso de uso para no ofrecer un horario que ya arranco. El limite es semiabierto, igual
+    que RN01: un turno que arranca justo ahora todavia se puede registrar, asi que tambien se ofrece.
     """
-    if fecha != ahora.date():
-        return False
     return datetime.combine(fecha, hora, tzinfo=ahora.tzinfo) < ahora
 
 
