@@ -20,6 +20,7 @@ from configuracion_global.jornadas import una_jornada
 from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.agenda import Agenda
+from core.domain.turno_elegido import TurnoElegido
 from core.use_cases.informar_turnos import (
     DiaFueraDeJornada,
     DiaMarcadoNoLaboral,
@@ -400,3 +401,43 @@ def test_un_dia_no_laboral_del_pasado_informa_la_marca_y_no_el_paso():
             mensaje="Ese día no se trabaja",
         ),
     )
+
+
+# Escenario: el cliente confirma un horario concreto (confirmar-turno.feature).
+
+
+def test_turno_elegido_devuelve_la_franja_que_arranca_a_esa_hora():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(15, 30)
+    )
+
+    assert resultado == TurnoElegido(
+        fecha=date(2026, 11, 13),
+        hora_inicio=time(15, 30),
+        hora_fin=time(16, 0),
+    )
+
+
+def test_turno_elegido_de_un_horario_ocupado_es_none():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([un_turno()])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(15, 0)
+    )
+
+    assert resultado is None
+
+
+def test_turno_elegido_de_un_horario_que_no_existe_en_la_jornada_es_none():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(9, 0)
+    )
+
+    assert resultado is None

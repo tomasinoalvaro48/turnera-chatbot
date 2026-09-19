@@ -43,6 +43,18 @@ def esperando_desambiguar():
     )
 
 
+def esperando_la_confirmacion():
+    """El paso que sigue a la pregunta "¿Confirmas el turno...?" (confirmar-turno.feature)."""
+    return Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=9),
+        estado=EstadoConversacion.CONFIRMANDO_TURNO,
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 0), nombre="Rita Pavone"
+        ),
+    )
+
+
 # Escenario: el cliente pide un turno pero no especifica fecha ni hora.
 
 
@@ -231,6 +243,21 @@ def test_esperando_el_nombre_el_mensaje_es_el_nombre():
     respuesta = InterpretadorDeReglas().interpretar("Rita Pavone", esperando)
 
     assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, nombre="Rita Pavone")
+
+
+# Escenario: el cliente confirma fecha y hora del turno (confirmar-turno.feature).
+
+
+@pytest.mark.parametrize("texto", ["sí", "si", "dale", "Dale!", "confirmo", "ok", "listo"])
+def test_reconoce_la_confirmacion_cuando_el_bot_pregunto_por_el_turno(texto):
+    respuesta = InterpretadorDeReglas().interpretar(texto, esperando_la_confirmacion())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)
+
+
+def test_una_confirmacion_fuera_de_la_pregunta_no_significa_nada():
+    """En ESPERANDO_INTENCION (el contexto por defecto de este archivo) un "si" suelto no es nada."""
+    assert interpretar("sí") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
 
 # Caso borde: fuera de la pregunta no hay nada que desambiguar.

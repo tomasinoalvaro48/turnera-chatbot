@@ -35,8 +35,10 @@ from core.domain.conversacion import (
     ReferenciaDeSemana,
     TipoDeIntencion,
 )
+from core.domain.turno import Turno
 from core.use_cases.informar_turnos import InformarTurnos
 from core.use_cases.pedir_turno import PedirTurno
+from core.use_cases.registrar_turno import RegistrarTurno
 
 CONVERSACION = 7
 
@@ -71,18 +73,54 @@ def un_pedidor(intenciones, ahora=HOY, agenda=None, ocupados=None, conversacion=
     """PedirTurno con dobles: cada escenario pone la Agenda, los turnos y el contexto que necesita."""
     conversaciones = FakeConversacionPort([conversacion] if conversacion is not None else None)
     mensajeria = FakeMessagingPort()
+    reloj = FakeClock(ahora)
+    agenda_port = FakeAgendaPort(
+        agenda if agenda is not None else Agenda(jornadas=(una_jornada(),))
+    )
+    calendario = FakeCalendarPort(ocupados if ocupados is not None else [])
     pedir_turno = PedirTurno(
         conversaciones=conversaciones,
         interpretador=FakeInterpretador(intenciones),
-        informar_turnos=InformarTurnos(
-            FakeAgendaPort(agenda if agenda is not None else Agenda(jornadas=(una_jornada(),))),
-            FakeCalendarPort(ocupados if ocupados is not None else []),
-            FakeClock(ahora),
-        ),
+        informar_turnos=InformarTurnos(agenda_port, calendario, reloj),
         mensajeria=mensajeria,
-        reloj=FakeClock(ahora),
+        reloj=reloj,
+        registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
     )
     return pedir_turno, conversaciones, mensajeria
+
+
+def un_confirmador(
+    intenciones,
+    ahora=HOY,
+    borrador=None,
+    telefono="+5493402666666",
+    ocupados=None,
+):
+    """Como `un_pedidor`, con el contexto en "confirmando_turno" y el calendario a la vista."""
+    conversaciones = FakeConversacionPort(
+        [
+            Conversacion(
+                conversacion_id=CONVERSACION,
+                actualizado_en=ahora,
+                estado=EstadoConversacion.CONFIRMANDO_TURNO,
+                borrador=borrador,
+                telefono=telefono,
+            )
+        ]
+    )
+    mensajeria = FakeMessagingPort()
+    reloj = FakeClock(ahora)
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(JORNADA_DEL_FEATURE,)))
+    calendario = FakeCalendarPort(ocupados if ocupados is not None else [])
+    pedir_turno = PedirTurno(
+        conversaciones=conversaciones,
+        interpretador=FakeInterpretador(intenciones),
+        informar_turnos=InformarTurnos(agenda_port, calendario, reloj),
+        mensajeria=mensajeria,
+        reloj=reloj,
+        registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
+    )
+    return pedir_turno, conversaciones, mensajeria, calendario
 
 
 # Escenario: el cliente pide un turno pero no especifica fecha ni hora.
@@ -613,3 +651,54 @@ def test_un_telefono_nuevo_reemplaza_al_anterior():
     )
 
     assert conversaciones.conversaciones_guardadas[-1].telefono == "+5495555555555"
+
+
+# Escenario: el cliente confirma fecha y hora del turno (confirmar-turno.feature).
+
+
+def test_el_cliente_confirma_y_el_turno_queda_registrado():
+    pedir_turno, conversaciones, mensajeria, calendario = un_confirmador(
+        {"sí": Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)},
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 0), nombre="Rita Pavone"
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="sí", telefono="+5493402666666")
+
+    assert mensajeria.mensajes == [(CONVERSACION, "Turno registrado. ¡Nos vemos!")]
+    assert calendario.turnos_guardados == [
+        Turno(
+            nombre="Rita Pavone",
+            telefono="+5493402666666",
+            hora_inicio=a_las(15, 0),
+            hora_fin=a_las(15, 30),
+        )
+    ]
+    assert (
+        conversaciones.conversaciones_guardadas[-1].estado
+        is EstadoConversacion.ESPERANDO_INTENCION
+    )
+
+
+def test_si_el_horario_se_ocupo_mientras_el_cliente_pensaba_no_se_registra():
+    """El horario se vuelve a validar al confirmar: no se registra y se ofrecen los que quedan."""
+    pedir_turno, _, mensajeria, calendario = un_confirmador(
+        {"sí": Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)},
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 30), nombre="Rita Pavone"
+        ),
+        ocupados=[un_turno(hora_inicio=a_las(15, 30), hora_fin=a_las(16, 0))],
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="sí", telefono="+5493402666666")
+
+    assert calendario.turnos_guardados == []
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el viernes 13/11/2026:\n"
+            "10:00 - 10:30 - 11:00 - 11:30 - 14:00 - 14:30 - 15:00 - 16:00 - 16:30 - 17:00 - "
+            "17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
