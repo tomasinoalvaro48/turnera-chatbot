@@ -279,3 +279,34 @@ def test_reconoce_el_saludo(texto):
 def test_un_saludo_con_un_pedido_de_turno_es_pedir_turno():
     """Si ademas pide un turno, gana el pedido: el saludo es solo cuando no pide nada."""
     assert interpretar("hola quiero un turno").tipo is TipoDeIntencion.PEDIR_TURNO
+
+
+# Escenario: el cliente pide conocer los turnos disponibles (consultar-disponibilidad.feature).
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "quiero conocer los turnos disponibles para el 13/11/2026",
+        "qué turnos hay para el 13/11/2026",
+        "disponibilidad para el 13/11/2026",
+    ],
+)
+def test_reconoce_la_consulta_de_disponibilidad(texto):
+    assert interpretar(texto) == Intencion(
+        tipo=TipoDeIntencion.CONSULTAR_DISPONIBILIDAD, fechas=(date(2026, 11, 13),)
+    )
+
+
+def test_la_consulta_puede_traer_mas_de_una_fecha():
+    assert interpretar(
+        "quiero conocer los turnos disponibles para el 13/11/2026 y el 14/11/2026"
+    ) == Intencion(
+        tipo=TipoDeIntencion.CONSULTAR_DISPONIBILIDAD,
+        fechas=(date(2026, 11, 13), date(2026, 11, 14)),
+    )
+
+
+def test_pedir_un_turno_para_un_dia_no_es_consultar_disponibilidad():
+    assert interpretar("quiero un turno para el 13/11/2026").tipo is TipoDeIntencion.PEDIR_TURNO
+
