@@ -12,7 +12,7 @@ del Core: si importaramos las constantes de produccion, el test verificaria que 
 consigo mismo.
 """
 
-from datetime import date
+from datetime import date, time
 
 from configuracion_global.dias_no_laborales import una_fecha, un_dia_no_laboral
 from configuracion_global.dobles import (
@@ -354,4 +354,127 @@ def test_un_dia_de_la_semana_que_ya_paso_esta_semana_es_el_de_la_proxima():
     ]
     assert conversaciones.conversaciones_guardadas[-1].borrador == PedidoDeTurno(
         fecha=date(2026, 11, 16)
+    )
+
+
+# Escenario: El cliente solicita un turno para una fecha y hora especifica disponible.
+
+
+def test_con_fecha_y_hora_disponible_pregunta_el_nombre():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el 13/11/2026 a las 15:30": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO,
+                fecha=date(2026, 11, 13),
+                hora=time(15, 30),
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el 13/11/2026 a las 15:30"
+    )
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿Cuál es tu nombre y apellido?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+    assert conversacion.borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 13), hora=time(15, 30)
+    )
+
+
+# Escenario: El cliente solicita un turno diciendo su nombre y apellido.
+
+
+def test_con_fecha_hora_y_nombre_pide_la_confirmacion():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el 13/11/2026 a las 15:30 a nombre de Rita Pavone": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO,
+                fecha=date(2026, 11, 13),
+                hora=time(15, 30),
+                nombre="Rita Pavone",
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION,
+        texto="quiero un turno para el 13/11/2026 a las 15:30 a nombre de Rita Pavone",
+    )
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Está disponible. ¿Confirmás el turno del viernes 13/11/2026 a las 15:30 "
+            "a nombre de Rita Pavone?",
+        )
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.CONFIRMANDO_TURNO
+    assert conversacion.borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 13), hora=time(15, 30), nombre="Rita Pavone"
+    )
+
+
+# Escenario: El cliente pide un turno para un horario que ya paso (RN03).
+
+
+def test_un_horario_de_hoy_que_ya_paso_no_se_puede_pedir():
+    pedir_turno, _, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el 13/11/2026 a las 15:00": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO,
+                fecha=date(2026, 11, 13),
+                hora=time(15, 0),
+            )
+        },
+        ahora=a_las(18, 0, dia=13),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el 13/11/2026 a las 15:00"
+    )
+
+    assert mensajeria.mensajes == [
+        (CONVERSACION, "No se puede registrar un turno en un horario ya pasado")
+    ]
+
+
+# El .feature no ejemplifica la respuesta del cliente al "¿Cuál es tu nombre y apellido?",
+# pero el paso "esperando_nombre" existe para eso: el mensaje que sigue es el nombre.
+
+
+def test_el_cliente_responde_el_nombre_y_se_le_pide_la_confirmacion():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {"Rita Pavone": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, nombre="Rita Pavone")},
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY,
+            estado=EstadoConversacion.ESPERANDO_NOMBRE,
+            borrador=PedidoDeTurno(fecha=date(2026, 11, 13), hora=time(15, 30)),
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="Rita Pavone")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Está disponible. ¿Confirmás el turno del viernes 13/11/2026 a las 15:30 "
+            "a nombre de Rita Pavone?",
+        )
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.CONFIRMANDO_TURNO
+    assert conversacion.borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 13), hora=time(15, 30), nombre="Rita Pavone"
     )
