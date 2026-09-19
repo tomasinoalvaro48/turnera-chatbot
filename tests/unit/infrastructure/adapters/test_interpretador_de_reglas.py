@@ -217,6 +217,22 @@ def test_esperando_la_desambiguacion_un_mensaje_sin_dia_sigue_siendo_desconocido
     assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
 
+# El bot pregunto "¿Cual es tu nombre y apellido?": la respuesta es el nombre.
+
+
+def test_esperando_el_nombre_el_mensaje_es_el_nombre():
+    esperando = Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=9),
+        estado=EstadoConversacion.ESPERANDO_NOMBRE,
+        borrador=PedidoDeTurno(fecha=date(2026, 11, 13), hora=time(15, 30)),
+    )
+
+    respuesta = InterpretadorDeReglas().interpretar("Rita Pavone", esperando)
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, nombre="Rita Pavone")
+
+
 # Caso borde: fuera de la pregunta no hay nada que desambiguar.
 
 

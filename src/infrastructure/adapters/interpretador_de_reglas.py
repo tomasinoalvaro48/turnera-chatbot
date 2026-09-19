@@ -70,12 +70,24 @@ class InterpretadorDeReglas:
         fecha = _fecha(texto)
         dia_y_mes = _dia_y_mes(texto)
         dia_semana = _dia_de_semana(texto)
+        hora = _hora(texto)
+        hay_referencia_del_dia = _hay_referencia_del_dia(semana, fecha, dia_y_mes, dia_semana)
+
+        # El bot acaba de preguntar "¿Cual es tu nombre y apellido?": lo que sigue es el nombre,
+        # salvo que el cliente este corrigiendo el dia o la hora.
+        if (
+            conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+            and not _PIDE_TURNO.search(texto)
+            and not hay_referencia_del_dia
+            and hora is None
+        ):
+            return Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, nombre=texto.strip())
 
         # La contestacion a "¿Hoy o el que viene?" no menciona el turno: es la respuesta a la
         # pregunta que el bot acaba de hacer, asi que solo significa algo en ese paso de la charla.
         responde_la_pregunta_del_dia = (
             conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA
-            and _hay_referencia_del_dia(semana, fecha, dia_y_mes, dia_semana)
+            and hay_referencia_del_dia
         )
 
         if not _PIDE_TURNO.search(texto) and not responde_la_pregunta_del_dia:
@@ -87,7 +99,7 @@ class InterpretadorDeReglas:
             dia_y_mes=dia_y_mes,
             dia_semana=dia_semana,
             semana=semana,
-            hora=_hora(texto),
+            hora=hora,
             nombre=_nombre(texto),
         )
 
