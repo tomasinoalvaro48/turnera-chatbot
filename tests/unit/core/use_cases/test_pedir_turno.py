@@ -560,3 +560,36 @@ def test_la_hora_que_el_cliente_ya_dijo_se_conserva_al_desambiguar_el_dia():
     conversacion = conversaciones.conversaciones_guardadas[-1]
     assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
     assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 12), hora=time(15, 30))
+
+
+# El telefono del cliente es la identidad con la que se registra el turno (hueco #41 de
+# docs/pendientes.md): entra con el mensaje y queda guardado en el contexto.
+
+
+def test_el_telefono_del_cliente_queda_en_el_contexto():
+    pedir_turno, conversaciones, _ = un_pedidor(
+        {"quiero sacar un turno": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO)}
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION,
+        texto="quiero sacar un turno",
+        telefono="+5493402666666",
+    )
+
+    assert conversaciones.conversaciones_guardadas[-1].telefono == "+5493402666666"
+
+
+def test_un_mensaje_sin_telefono_no_borra_el_que_ya_estaba():
+    pedir_turno, conversaciones, _ = un_pedidor(
+        {"quiero sacar un turno": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO)},
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY,
+            telefono="+5493402666666",
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero sacar un turno")
+
+    assert conversaciones.conversaciones_guardadas[-1].telefono == "+5493402666666"
