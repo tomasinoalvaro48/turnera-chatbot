@@ -193,6 +193,30 @@ def test_reconoce_una_fecha_escrita_como_respuesta_a_la_pregunta():
     assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, fecha=date(2026, 11, 19))
 
 
+# Casos borde de la respuesta: las otras formas de decir un dia, y lo que no es una respuesta.
+
+
+def test_una_referencia_al_lunes_tambien_cierra_la_pregunta():
+    """El lunes es 0: si la comprobacion fuera por veracidad, una referencia valida se perderia."""
+    respuesta = InterpretadorDeReglas().interpretar("el lunes", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=0)
+
+
+def test_una_fecha_sin_anio_tambien_cierra_la_pregunta():
+    respuesta = InterpretadorDeReglas().interpretar("el 19 de noviembre", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_y_mes=(19, 11))
+
+
+def test_esperando_la_desambiguacion_un_mensaje_sin_dia_sigue_siendo_desconocido():
+    respuesta = InterpretadorDeReglas().interpretar(
+        "¿a cuanto está el café?", esperando_desambiguar()
+    )
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
 # Caso borde: fuera de la pregunta no hay nada que desambiguar.
 
 
