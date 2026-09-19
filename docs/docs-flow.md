@@ -36,6 +36,8 @@ Los tests pueden fijar un comportamiento que todavía no tiene regla escrita en 
 
 Los huecos conocidos que se deciden postergar se registran como una fila en `docs/pendientes.md` y como una issue con la etiqueta `diferido`. Una regla de negocio nunca vive en `pendientes.md`: vive en `requirements.md`.
 
+Registrar un hueco **no lo cierra**: el PR que solo agrega la fila referencia la issue (por ejemplo, `Registra el hueco #N`) y **no** usa `Closes`, porque la issue `diferido` sigue abierta hasta que el hueco se implemente. La cierra el PR que lo implementa, que además borra la fila en el mismo cambio.
+
 ## Acá se especifica, no se explica cómo hacer
 
 `docs/` es especificación: reglas de negocio, decisiones de arquitectura, contratos y convenciones. Los instructivos, runbooks y pasos de instalación **no** van acá: viven en el repo operativo que corresponda. Por ejemplo, la definición y el runbook de la instancia de Chatwoot están en el repo privado `chatwoot-selfhost`, no en este.
