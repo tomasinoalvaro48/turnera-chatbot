@@ -90,8 +90,3 @@ API REST de Chatwoot: messages (RNF06) . toggle_status + assignments (RNF07)
       v
 Cliente / Dueño
 ```
-
-## Pendientes
-
-- **Lógica de conversación (S4b, RNF02/RNF03):** necesita un `.feature` del Dueño. Hasta que exista, el webhook delega en un colaborador que no decide nada.
-- **Contrastar el DTO con un payload real:** requiere la instancia arriba (checklist de `chatwoot-selfhost`).
