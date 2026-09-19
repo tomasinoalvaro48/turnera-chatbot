@@ -28,9 +28,11 @@ from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.agenda import Agenda
 from core.domain.conversacion import (
+    Conversacion,
     EstadoConversacion,
     Intencion,
     PedidoDeTurno,
+    ReferenciaDeSemana,
     TipoDeIntencion,
 )
 from core.use_cases.informar_turnos import InformarTurnos
@@ -53,9 +55,21 @@ HOY = a_las(12, 0, dia=9)
 HOY_DE_LOS_DIAS_NO_LABORALES = a_las(12, 0, dia=1, mes=10)
 
 
-def un_pedidor(intenciones, ahora=HOY, agenda=None, ocupados=None):
-    """PedirTurno con dobles: cada escenario pone la Agenda y los turnos que necesita."""
-    conversaciones = FakeConversacionPort()
+# "Y los turnos ocupados" de los escenarios de disponibilidad del .feature.
+OCUPADOS_DEL_FEATURE = [
+    un_turno(),
+    un_turno(hora_inicio=a_las(18, 30), hora_fin=a_las(19, 0)),
+    un_turno(hora_inicio=a_las(14, 0, dia=14), hora_fin=a_las(14, 30, dia=14)),
+    un_turno(hora_inicio=a_las(11, 0, dia=12), hora_fin=a_las(11, 30, dia=12)),
+]
+
+# "Y que hoy es el jueves 12/11/2026" de los escenarios de desambiguacion.
+HOY_JUEVES = a_las(12, 0, dia=12)
+
+
+def un_pedidor(intenciones, ahora=HOY, agenda=None, ocupados=None, conversacion=None):
+    """PedirTurno con dobles: cada escenario pone la Agenda, los turnos y el contexto que necesita."""
+    conversaciones = FakeConversacionPort([conversacion] if conversacion is not None else None)
     mensajeria = FakeMessagingPort()
     pedir_turno = PedirTurno(
         conversaciones=conversaciones,
@@ -98,12 +112,7 @@ def test_con_fecha_y_disponibilidad_muestra_los_horarios_y_espera_la_confirmacio
             )
         },
         agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
-        ocupados=[
-            un_turno(),
-            un_turno(hora_inicio=a_las(18, 30), hora_fin=a_las(19, 0)),
-            un_turno(hora_inicio=a_las(14, 0, dia=14), hora_fin=a_las(14, 30, dia=14)),
-            un_turno(hora_inicio=a_las(11, 0, dia=12), hora_fin=a_las(11, 30, dia=12)),
-        ],
+        ocupados=OCUPADOS_DEL_FEATURE,
     )
 
     pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para el 13/11/2026")
@@ -167,3 +176,182 @@ def test_un_dia_no_laboral_sin_motivo_no_agrega_el_por_que():
     )
 
     assert mensajeria.mensajes == [(CONVERSACION, "Ese día no se trabaja")]
+
+
+# Escenario: El cliente solicita un turno para un dia de la semana.
+
+
+def test_un_dia_de_la_semana_que_no_es_hoy_muestra_los_horarios_de_ese_dia():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para el viernes")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el viernes 13/11/2026:\n"
+            "10:00 - 10:30 - 11:00 - 11:30 - 14:00 - 14:30 - 15:30 - 16:00 - 16:30 - 17:00 - "
+            "17:30 - 18:00 - 19:00 - 19:30",
+        )
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
+    assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 13))
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_un_dia_de_la_semana_que_es_hoy_pregunta_cual_de_los_dos():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero sacar un turno para el jueves": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=3
+            )
+        },
+        ahora=HOY_JUEVES,
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero sacar un turno para el jueves"
+    )
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿Para hoy o el que viene?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA
+    assert conversacion.borrador == PedidoDeTurno(dia_semana=3)
+
+
+# Escenario: el cliente desambigua y elige el jueves que viene.
+
+
+def test_el_cliente_que_elige_el_que_viene_recibe_los_horarios_de_la_semana_siguiente():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "el que viene": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO,
+                semana=ReferenciaDeSemana.LA_QUE_VIENE,
+            )
+        },
+        ahora=HOY_JUEVES,
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY_JUEVES,
+            estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+            borrador=PedidoDeTurno(dia_semana=3),
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="el que viene")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el jueves 19/11/2026:\n"
+            "10:00 - 10:30 - 11:00 - 11:30 - 14:00 - 14:30 - 15:00 - 15:30 - 16:00 - 16:30 - "
+            "17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
+    assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 19))
+
+
+# Escenario: el cliente desambigua y elige hoy.
+
+
+def test_el_cliente_que_elige_hoy_recibe_los_horarios_que_quedan_del_dia():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {"hoy": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, semana=ReferenciaDeSemana.HOY)},
+        ahora=a_las(15, 45, dia=12),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY_JUEVES,
+            estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+            borrador=PedidoDeTurno(dia_semana=3),
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="hoy")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el jueves 12/11/2026:\n"
+            "16:00 - 16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
+    assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 12))
+
+
+# Caso borde: el cliente pide hoy sin que se lo hayan preguntado.
+
+
+def test_el_cliente_que_pide_hoy_directamente_recibe_los_horarios_que_quedan():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para hoy": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, semana=ReferenciaDeSemana.HOY
+            )
+        },
+        ahora=a_las(15, 45, dia=12),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para hoy")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el jueves 12/11/2026:\n"
+            "16:00 - 16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    assert conversaciones.conversaciones_guardadas[-1].borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 12)
+    )
+
+
+# Caso borde: el dia pedido ya paso esta semana, asi que es el de la semana que viene.
+
+
+def test_un_dia_de_la_semana_que_ya_paso_esta_semana_es_el_de_la_proxima():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el lunes": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=0
+            )
+        },
+        ahora=a_las(12, 0, dia=13),
+        agenda=Agenda(jornadas=(JORNADA_DEL_FEATURE,)),
+        ocupados=OCUPADOS_DEL_FEATURE,
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero un turno para el lunes")
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el lunes 16/11/2026:\n"
+            "10:00 - 10:30 - 11:00 - 11:30 - 14:00 - 14:30 - 15:00 - 15:30 - 16:00 - 16:30 - "
+            "17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30",
+        )
+    ]
+    assert conversaciones.conversaciones_guardadas[-1].borrador == PedidoDeTurno(
+        fecha=date(2026, 11, 16)
+    )

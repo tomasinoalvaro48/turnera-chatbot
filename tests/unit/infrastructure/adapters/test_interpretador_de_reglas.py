@@ -14,7 +14,14 @@ from datetime import date, time
 import pytest
 from configuracion_global.turnos import a_las
 
-from core.domain.conversacion import Conversacion, Intencion, TipoDeIntencion
+from core.domain.conversacion import (
+    Conversacion,
+    EstadoConversacion,
+    Intencion,
+    PedidoDeTurno,
+    ReferenciaDeSemana,
+    TipoDeIntencion,
+)
 from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
 
 # El interprete recibe el contexto de la conversacion, pero el vocabulario de esta rebanada no lo
@@ -24,6 +31,16 @@ UNA_CONVERSACION = Conversacion(conversacion_id=7, actualizado_en=a_las(12, 0, d
 
 def interpretar(texto):
     return InterpretadorDeReglas().interpretar(texto, UNA_CONVERSACION)
+
+
+def esperando_desambiguar():
+    """El paso de la conversacion que sigue a la pregunta "¿Hoy o el que viene?"."""
+    return Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=12),
+        estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+        borrador=PedidoDeTurno(dia_semana=3),
+    )
 
 
 # Escenario: el cliente pide un turno pero no especifica fecha ni hora.
@@ -141,3 +158,68 @@ def test_el_dia_de_la_semana_se_reconoce_con_o_sin_tilde():
         tipo=TipoDeIntencion.PEDIR_TURNO,
         dia_semana=2,
     )
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_reconoce_hoy_como_referencia_del_dia():
+    assert interpretar("quiero un turno para hoy") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.HOY,
+    )
+
+
+# Escenario: el cliente desambigua y elige el jueves que viene.
+
+
+def test_reconoce_el_que_viene_cuando_el_bot_acaba_de_preguntar():
+    """La respuesta "el que viene" no dice "turno": solo se entiende con el contexto preguntado."""
+    respuesta = InterpretadorDeReglas().interpretar("el que viene", esperando_desambiguar())
+
+    assert respuesta == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.LA_QUE_VIENE,
+    )
+
+
+# Escenario: el cliente desambigua escribiendo la fecha.
+
+
+def test_reconoce_una_fecha_escrita_como_respuesta_a_la_pregunta():
+    """La contestacion tambien puede ser la fecha concreta, no solo "hoy" o "el que viene"."""
+    respuesta = InterpretadorDeReglas().interpretar("el 19/11/2026", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, fecha=date(2026, 11, 19))
+
+
+# Casos borde de la respuesta: las otras formas de decir un dia, y lo que no es una respuesta.
+
+
+def test_una_referencia_al_lunes_tambien_cierra_la_pregunta():
+    """El lunes es 0: si la comprobacion fuera por veracidad, una referencia valida se perderia."""
+    respuesta = InterpretadorDeReglas().interpretar("el lunes", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=0)
+
+
+def test_una_fecha_sin_anio_tambien_cierra_la_pregunta():
+    respuesta = InterpretadorDeReglas().interpretar("el 19 de noviembre", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_y_mes=(19, 11))
+
+
+def test_esperando_la_desambiguacion_un_mensaje_sin_dia_sigue_siendo_desconocido():
+    respuesta = InterpretadorDeReglas().interpretar(
+        "¿a cuanto está el café?", esperando_desambiguar()
+    )
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Caso borde: fuera de la pregunta no hay nada que desambiguar.
+
+
+def test_el_que_viene_fuera_de_la_pregunta_no_significa_nada():
+    """`UNA_CONVERSACION` esta en ESPERANDO_INTENCION: ahi "el que viene" no cierra ninguna pregunta."""
+    assert interpretar("el que viene") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)

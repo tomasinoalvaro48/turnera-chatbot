@@ -14,13 +14,14 @@ Todavia no hay caso de uso para las otras intenciones: se ignoran hasta que lleg
 (mensaje-no-entendido, pedir-humano).
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from core.domain.conversacion import (
     Conversacion,
     EstadoConversacion,
     Intencion,
     PedidoDeTurno,
+    ReferenciaDeSemana,
     TipoDeIntencion,
 )
 from core.ports.clock_port import ClockPort
@@ -35,6 +36,7 @@ from core.use_cases.informar_turnos import (
 )
 
 MENSAJE_SIN_FECHA_HORA = "¿Para qué día y hora querés el turno?"
+MENSAJE_HOY_O_EL_QUE_VIENE = "¿Para hoy o el que viene?"
 MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
 MENSAJE_DIA_NO_SE_TRABAJA_POR = "Ese día no se trabaja por {}"
 
@@ -70,7 +72,19 @@ class PedirTurno:
         if intencion.tipo is not TipoDeIntencion.PEDIR_TURNO:
             return
 
-        fecha = self._fecha_de(intencion, ahora.date())
+        if _es_ambigua(intencion, ahora.date()):
+            # El dia de la semana que pidio el cliente cae hoy, asi que "el jueves" puede ser hoy o
+            # el de la semana que viene: el sistema no elige, pregunta (y guarda el dia pendiente).
+            self._avanzar(
+                conversacion,
+                [MENSAJE_HOY_O_EL_QUE_VIENE],
+                EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+                ahora,
+                borrador=PedidoDeTurno(dia_semana=intencion.dia_semana),
+            )
+            return
+
+        fecha = self._fecha_de(intencion, ahora.date(), conversacion)
         if fecha is None:
             self._avanzar(
                 conversacion,
@@ -99,13 +113,21 @@ class PedirTurno:
             borrador=PedidoDeTurno(fecha=fecha) if pide_confirmar else None,
         )
 
-    def _fecha_de(self, intencion: Intencion, hoy: date) -> date | None:
+    def _fecha_de(self, intencion: Intencion, hoy: date, conversacion: Conversacion) -> date | None:
         """Resuelve la referencia del cliente: el anio y el dia salen del reloj del negocio."""
         if intencion.fecha is not None:
             return intencion.fecha
         if intencion.dia_y_mes is not None:
             dia, mes = intencion.dia_y_mes
             return date(hoy.year, mes, dia)
+        if intencion.semana is ReferenciaDeSemana.HOY:
+            return hoy
+        if intencion.semana is ReferenciaDeSemana.LA_QUE_VIENE:
+            pendiente = conversacion.borrador.dia_semana if conversacion.borrador else None
+            # Sin dia pendiente no hay nada que desambiguar: se le vuelve a preguntar la fecha.
+            return None if pendiente is None else _el_dia_de_la_semana_que_viene(pendiente, hoy)
+        if intencion.dia_semana is not None:
+            return _el_proximo_dia_de_la_semana(intencion.dia_semana, hoy)
         return None
 
     def _mensaje_de(self, resultado: ResultadoDeFecha) -> str:
@@ -136,6 +158,21 @@ class PedirTurno:
                 borrador=borrador,
             )
         )
+
+
+def _es_ambigua(intencion: Intencion, hoy: date) -> bool:
+    """El dia de la semana que pidio el cliente cae hoy: hay dos jueves posibles."""
+    return intencion.semana is None and intencion.dia_semana == hoy.weekday()
+
+
+def _el_proximo_dia_de_la_semana(dia_semana: int, hoy: date) -> date:
+    """El proximo dia de la semana pedido. Si cae hoy, el caso de uso ya pregunto antes."""
+    return hoy + timedelta(days=(dia_semana - hoy.weekday()) % 7)
+
+
+def _el_dia_de_la_semana_que_viene(dia_semana: int, hoy: date) -> date:
+    """El mismo dia de la semana, pero de la semana que viene: nunca hoy."""
+    return hoy + timedelta(days=(dia_semana - hoy.weekday()) % 7 or 7)
 
 
 def _horarios_disponibles(resultado: HorariosDisponibles) -> str:
