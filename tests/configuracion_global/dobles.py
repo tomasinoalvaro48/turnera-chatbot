@@ -100,3 +100,13 @@ class FakeMessagingPort:
 
     def derivar_a_humano(self, conversacion_id):
         self.derivaciones.append(conversacion_id)
+
+
+class FakeDatosDelNegocio:
+    """Doble de prueba del DatosDelNegocioPort: devuelve los datos con los que se construyo."""
+
+    def __init__(self, datos):
+        self._datos = datos
+
+    def obtener_datos_del_negocio(self):
+        return self._datos
