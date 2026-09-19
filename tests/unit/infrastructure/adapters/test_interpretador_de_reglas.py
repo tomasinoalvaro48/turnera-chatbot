@@ -1,0 +1,268 @@
+"""Tests unitarios del interprete de reglas.
+
+Traduccion texto -> intencion (RNF02) sin puertos y sin red: es una funcion pura del texto y del
+contexto (docs/conversacion.md). Las frases son las de
+/features/conversacion/pedir-turno.feature; el vocabulario del resto de las features llega con su
+propia rebanada.
+
+Los valores de la especificacion se afirman como literales propios de este archivo: si importaramos
+las constantes de produccion, el test verificaria que el codigo coincide consigo mismo.
+"""
+
+from datetime import date, time
+
+import pytest
+from configuracion_global.turnos import a_las
+
+from core.domain.conversacion import (
+    Conversacion,
+    EstadoConversacion,
+    Intencion,
+    PedidoDeTurno,
+    ReferenciaDeSemana,
+    TipoDeIntencion,
+)
+from infrastructure.adapters.interpretador_de_reglas import InterpretadorDeReglas
+
+# El interprete recibe el contexto de la conversacion, pero el vocabulario de esta rebanada no lo
+# necesita: las reglas que dependen del paso de la charla llegan con su feature.
+UNA_CONVERSACION = Conversacion(conversacion_id=7, actualizado_en=a_las(12, 0, dia=9))
+
+
+def interpretar(texto):
+    return InterpretadorDeReglas().interpretar(texto, UNA_CONVERSACION)
+
+
+def esperando_desambiguar():
+    """El paso de la conversacion que sigue a la pregunta "¿Hoy o el que viene?"."""
+    return Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=12),
+        estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+        borrador=PedidoDeTurno(dia_semana=3),
+    )
+
+
+def esperando_la_confirmacion():
+    """El paso que sigue a la pregunta "¿Confirmas el turno...?" (confirmar-turno.feature)."""
+    return Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=9),
+        estado=EstadoConversacion.CONFIRMANDO_TURNO,
+        borrador=PedidoDeTurno(
+            fecha=date(2026, 11, 13), hora=time(15, 0), nombre="Rita Pavone"
+        ),
+    )
+
+
+# Escenario: el cliente pide un turno pero no especifica fecha ni hora.
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "quiero sacar un turno",
+        "quiero un turno",
+        "quiero otro turno",
+        "Quiero un turno",
+    ],
+)
+def test_reconoce_que_el_cliente_quiere_un_turno(texto):
+    assert interpretar(texto) == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO)
+
+
+# Escenario: el Cliente pide turno para una fecha con disponibilidad parcial.
+
+
+def test_extrae_la_fecha_escrita_con_anio():
+    assert interpretar("quiero un turno para el 13/11/2026") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+    )
+
+
+# Escenario: el Cliente pide turno para un dia no laboral con motivo.
+
+
+def test_extrae_el_dia_y_el_mes_sin_anio():
+    assert interpretar("quiero un turno para el 10 de octubre") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_y_mes=(10, 10),
+    )
+
+
+# Escenario: El cliente solicita un turno para un dia de la semana.
+
+
+def test_extrae_el_dia_de_la_semana():
+    assert interpretar("quiero un turno para el viernes") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+    )
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_extrae_el_dia_de_la_semana_de_un_pedido_con_verbo_compuesto():
+    assert interpretar("quiero sacar un turno para el jueves") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=3,
+    )
+
+
+# Escenario: El cliente solicita un turno para una fecha y hora especifica disponible.
+
+
+def test_extrae_la_hora():
+    assert interpretar("Quiero un turno para el 13/11/2026 a las 15:30") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+        hora=time(15, 30),
+    )
+
+
+# Escenario: El cliente solicita un turno diciendo su nombre y apellido.
+
+
+def test_extrae_el_nombre_del_cliente():
+    assert interpretar(
+        "Quiero un turno para el 13/11/2026 a las 15:30 a nombre de Rita Pavone"
+    ) == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 13),
+        hora=time(15, 30),
+        nombre="Rita Pavone",
+    )
+
+
+# docs/conversacion.md usa esta frase como ejemplo de referencia relativa: el dia y la hora se
+# extraen como expresiones y el Core los resuelve.
+
+
+def test_extrae_el_dia_y_la_hora_de_una_frase_coloquial():
+    assert interpretar("quiero un turno jueves 18:00hs") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=3,
+        hora=time(18, 0),
+    )
+
+
+# Escenario: el cliente realiza un mensaje que el bot no puede interpretar.
+
+
+def test_un_mensaje_de_otro_tema_queda_como_desconocido():
+    assert interpretar("¿a cuanto está el café?") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Casos borde del vocabulario: el interprete no puede romper con lo que el cliente escriba.
+
+
+def test_una_fecha_imposible_se_ignora_y_el_pedido_queda_sin_fecha():
+    """Un 45/13/2026 no existe: se descarta la fecha y el caso de uso vuelve a preguntar."""
+    assert interpretar("quiero un turno para el 45/13/2026") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO
+    )
+
+
+def test_el_dia_de_la_semana_se_reconoce_con_o_sin_tilde():
+    assert interpretar("quiero un turno el miercoles") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=2,
+    )
+
+
+# Escenario: el cliente pide un turno para un dia de la semana que tambien es hoy.
+
+
+def test_reconoce_hoy_como_referencia_del_dia():
+    assert interpretar("quiero un turno para hoy") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.HOY,
+    )
+
+
+# Escenario: el cliente desambigua y elige el jueves que viene.
+
+
+def test_reconoce_el_que_viene_cuando_el_bot_acaba_de_preguntar():
+    """La respuesta "el que viene" no dice "turno": solo se entiende con el contexto preguntado."""
+    respuesta = InterpretadorDeReglas().interpretar("el que viene", esperando_desambiguar())
+
+    assert respuesta == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        semana=ReferenciaDeSemana.LA_QUE_VIENE,
+    )
+
+
+# Escenario: el cliente desambigua escribiendo la fecha.
+
+
+def test_reconoce_una_fecha_escrita_como_respuesta_a_la_pregunta():
+    """La contestacion tambien puede ser la fecha concreta, no solo "hoy" o "el que viene"."""
+    respuesta = InterpretadorDeReglas().interpretar("el 19/11/2026", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, fecha=date(2026, 11, 19))
+
+
+# Casos borde de la respuesta: las otras formas de decir un dia, y lo que no es una respuesta.
+
+
+def test_una_referencia_al_lunes_tambien_cierra_la_pregunta():
+    """El lunes es 0: si la comprobacion fuera por veracidad, una referencia valida se perderia."""
+    respuesta = InterpretadorDeReglas().interpretar("el lunes", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=0)
+
+
+def test_una_fecha_sin_anio_tambien_cierra_la_pregunta():
+    respuesta = InterpretadorDeReglas().interpretar("el 19 de noviembre", esperando_desambiguar())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, dia_y_mes=(19, 11))
+
+
+def test_esperando_la_desambiguacion_un_mensaje_sin_dia_sigue_siendo_desconocido():
+    respuesta = InterpretadorDeReglas().interpretar(
+        "¿a cuanto está el café?", esperando_desambiguar()
+    )
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# El bot pregunto "¿Cual es tu nombre y apellido?": la respuesta es el nombre.
+
+
+def test_esperando_el_nombre_el_mensaje_es_el_nombre():
+    esperando = Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=9),
+        estado=EstadoConversacion.ESPERANDO_NOMBRE,
+        borrador=PedidoDeTurno(fecha=date(2026, 11, 13), hora=time(15, 30)),
+    )
+
+    respuesta = InterpretadorDeReglas().interpretar("Rita Pavone", esperando)
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, nombre="Rita Pavone")
+
+
+# Escenario: el cliente confirma fecha y hora del turno (confirmar-turno.feature).
+
+
+@pytest.mark.parametrize("texto", ["sí", "si", "dale", "Dale!", "confirmo", "ok", "listo"])
+def test_reconoce_la_confirmacion_cuando_el_bot_pregunto_por_el_turno(texto):
+    respuesta = InterpretadorDeReglas().interpretar(texto, esperando_la_confirmacion())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)
+
+
+def test_una_confirmacion_fuera_de_la_pregunta_no_significa_nada():
+    """En ESPERANDO_INTENCION (el contexto por defecto de este archivo) un "si" suelto no es nada."""
+    assert interpretar("sí") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Caso borde: fuera de la pregunta no hay nada que desambiguar.
+
+
+def test_el_que_viene_fuera_de_la_pregunta_no_significa_nada():
+    """`UNA_CONVERSACION` esta en ESPERANDO_INTENCION: ahi "el que viene" no cierra ninguna pregunta."""
+    assert interpretar("el que viene") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)

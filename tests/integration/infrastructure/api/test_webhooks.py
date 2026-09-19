@@ -126,6 +126,55 @@ def test_un_mensaje_sin_texto_se_delega_con_texto_vacio():
     assert procesador.mensajes == [MensajeEntrante(conversacion_id=7, texto="")]
 
 
+# El telefono del cliente es la identidad con la que se registra el turno: sin el, el turno no se
+# puede guardar (hueco #41 de docs/pendientes.md).
+
+
+UN_MENSAJE_CON_REMITENTE = {
+    **UN_MENSAJE_ENTRANTE,
+    "sender": {"id": 1, "name": "Rita Pavone", "phone_number": "+5493402666666"},
+}
+
+
+def test_el_telefono_del_remitente_llega_al_mensaje():
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, UN_MENSAJE_CON_REMITENTE)
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [
+        MensajeEntrante(
+            conversacion_id=7,
+            texto="Hola, quiero un turno",
+            telefono="+5493402666666",
+        )
+    ]
+
+
+def test_sin_remitente_el_mensaje_queda_sin_telefono():
+    """El DTO tolera un payload sin `sender`: el telefono queda vacio y no rompe."""
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, UN_MENSAJE_ENTRANTE)
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [
+        MensajeEntrante(conversacion_id=7, texto="Hola, quiero un turno", telefono=None)
+    ]
+
+
+def test_un_remitente_sin_telefono_deja_el_mensaje_sin_telefono():
+    """El telefono del remitente puede venir vacio: el mensaje entra igual."""
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, {**UN_MENSAJE_ENTRANTE, "sender": {"id": 1, "name": "Rita"}})
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [
+        MensajeEntrante(conversacion_id=7, texto="Hola, quiero un turno", telefono=None)
+    ]
+
+
 # Verificacion de la firma (RNF01).
 
 

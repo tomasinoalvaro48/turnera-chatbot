@@ -12,7 +12,12 @@ Endpoints verificados contra el swagger de Chatwoot (ver docs/infraestructura.md
 Las fallas de httpx se traducen a `MensajeriaNoDisponibleError` (regla 11 de
 docs/architecture.md): el Core nunca ve excepciones de la libreria. El cliente HTTP se
 puede inyectar, y los tests le pasan uno con `MockTransport`.
+
+Se registra cada llamada saliente por consola, para verificar la integracion contra la instancia de
+`chatwoot-selfhost` (docs/infraestructura.md). El token nunca se registra.
 """
+
+import logging
 
 import httpx
 
@@ -24,6 +29,8 @@ RUTA_ESTADO = "/api/v1/accounts/{cuenta}/conversations/{conversacion}/toggle_sta
 ESTADO_ABIERTA = "open"
 MENSAJE_MENSAJERIA_CAIDA = "No se pudo contactar a Chatwoot"
 ESPERA_DE_CHATWOOT = 10.0
+
+logger = logging.getLogger(__name__)
 
 
 class ChatwootMessaging:
@@ -60,11 +67,14 @@ class ChatwootMessaging:
         self._pedir(RUTA_ESTADO, {"status": ESTADO_ABIERTA}, conversacion_id)
 
     def _pedir(self, ruta: str, cuerpo: dict[str, str], conversacion_id: int) -> None:
+        destino = ruta.format(cuenta=self._cuenta, conversacion=conversacion_id)
+        # El cuerpo es la respuesta que sale hacia el cliente: se registra para poder seguir la
+        # integracion a mano. El token viaja en el cliente y no pasa por aca.
+        logger.info("Chatwoot: POST %s %s", destino, cuerpo)
         try:
-            respuesta = self._cliente.post(
-                ruta.format(cuenta=self._cuenta, conversacion=conversacion_id),
-                json=cuerpo,
-            )
+            respuesta = self._cliente.post(destino, json=cuerpo)
+            logger.info("Chatwoot: %s respondio %s", destino, respuesta.status_code)
             respuesta.raise_for_status()
         except httpx.HTTPError as error:
+            logger.error("Chatwoot no respondio en %s: %s", destino, error)
             raise MensajeriaNoDisponibleError(MENSAJE_MENSAJERIA_CAIDA) from error

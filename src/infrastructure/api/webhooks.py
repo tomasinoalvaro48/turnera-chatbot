@@ -5,8 +5,12 @@ docs/architecture.md). No decide que hacer con el mensaje: eso es la logica de c
 que todavia no existe (RNF02 y RNF03, rebanada S4b).
 
 La firma sigue el contrato de docs/chatwoot.md y se verifico contra Chatwoot v4.17.1.
+
+Se registra por consola lo que llega y lo que se rechaza: es lo que permite verificar la
+integracion contra la instancia de `chatwoot-selfhost` (docs/infraestructura.md).
 """
 
+import logging
 from typing import Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -21,6 +25,7 @@ from infrastructure.api.dtos import (
 from infrastructure.api.firma_de_chatwoot import firma_valida
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 RESPUESTA_RECIBIDO = {"estado": "recibido"}
 
@@ -53,6 +58,9 @@ async def payload_verificado(request: Request) -> PayloadDeChatwoot:
     que un payload invalido sin firma valida se rechaza con 401 y no con 422.
     """
     cuerpo = await request.body()
+    # El payload crudo sirve para contrastar el DTO contra una instancia real (docs/chatwoot.md,
+    # "Contrastar el DTO con un payload real"). Es dato personal del cliente: va en DEBUG.
+    logger.debug("Payload crudo de Chatwoot: %s", cuerpo.decode("utf-8", errors="replace"))
 
     if not firma_valida(
         request.app.state.secreto_webhook,
@@ -60,11 +68,18 @@ async def payload_verificado(request: Request) -> PayloadDeChatwoot:
         request.headers.get(CABECERA_DE_FIRMA),
         cuerpo,
     ):
+        # No se registra el cuerpo: puede traer datos del cliente y no hace falta para depurar.
+        logger.warning("Webhook rechazado: la firma no valida")
         raise HTTPException(status_code=401, detail=MENSAJE_FIRMA_INVALIDA)
 
     try:
         return PayloadDeChatwoot.model_validate_json(cuerpo)
     except ValidationError as error:
+        # Solo las rutas de los campos que fallaron, nunca los valores.
+        logger.warning(
+            "Webhook rechazado: payload invalido en %s",
+            [list(falla["loc"]) for falla in error.errors()],
+        )
         raise HTTPException(status_code=422, detail=MENSAJE_PAYLOAD_INVALIDO) from error
 
 
@@ -75,12 +90,22 @@ def recibir_webhook(
 ) -> dict[str, str]:
     """Recibe un evento de Chatwoot y delega los mensajes entrantes del cliente."""
     if payload.event != EVENTO_DE_MENSAJE or payload.message_type != MENSAJE_ENTRANTE:
+        logger.debug("Evento ignorado: %s (%s)", payload.event, payload.message_type)
         return RESPUESTA_RECIBIDO
+
+    # El texto es dato personal del cliente: sirve para depurar la integracion, pero en
+    # produccion con clientes reales esta linea baja a DEBUG o se retira.
+    logger.info(
+        "Mensaje entrante de la conversacion %s: %r",
+        payload.conversation.id,
+        payload.content or "",
+    )
 
     procesador.procesar(
         MensajeEntrante(
             conversacion_id=payload.conversation.id,
             texto=payload.content or "",
+            telefono=payload.sender.phone_number if payload.sender else None,
         )
     )
     return RESPUESTA_RECIBIDO

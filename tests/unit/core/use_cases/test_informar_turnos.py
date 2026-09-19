@@ -15,17 +15,28 @@ verificaria que el codigo coincide consigo mismo.
 from datetime import date, time
 
 from configuracion_global.dias_no_laborales import una_fecha, un_dia_no_laboral
-from configuracion_global.dobles import FakeAgendaPort, FakeCalendarPort
+from configuracion_global.dobles import FakeAgendaPort, FakeCalendarPort, FakeClock
 from configuracion_global.jornadas import una_jornada
 from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.agenda import Agenda
+from core.domain.turno_elegido import TurnoElegido
 from core.use_cases.informar_turnos import (
     DiaFueraDeJornada,
     DiaMarcadoNoLaboral,
+    DiaYaPasado,
     HorariosDisponibles,
     InformarTurnos,
 )
+
+
+def un_reloj(ahora=None):
+    """Reloj fijo para los escenarios que no hablan del dia de hoy.
+
+    Por defecto, una fecha anterior a todas las que se consultan: asi RN10 no descarta ningun
+    horario y los escenarios que no son del dia de hoy siguen afirmando lo mismo.
+    """
+    return FakeClock(ahora if ahora is not None else a_las(12, 0, dia=1, mes=10))
 
 
 # Escenario: El cliente solicita ver los turnos disponibles para un dia.
@@ -46,7 +57,7 @@ def test_informa_los_horarios_disponibles_de_un_dia():
         ]
     )
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 13)])
 
     assert resultado == (
         HorariosDisponibles(
@@ -100,7 +111,7 @@ def test_informa_los_horarios_disponibles_de_mas_de_un_dia():
         ]
     )
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13), date(2026, 11, 14)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 13), date(2026, 11, 14)])
 
     assert resultado == (
         HorariosDisponibles(
@@ -158,7 +169,7 @@ def test_informa_que_un_dia_no_es_parte_de_la_jornada_laboral():
     agenda_port = FakeAgendaPort(Agenda(jornadas=(jornada,)))
     calendar_port = FakeCalendarPort([])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 14)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 14)])
 
     assert resultado == (
         DiaFueraDeJornada(
@@ -185,7 +196,7 @@ def test_informa_que_un_dia_marcado_no_laboral_no_se_trabaja():
     )
     calendar_port = FakeCalendarPort([])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([una_fecha(10, 10)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([una_fecha(10, 10)])
 
     assert resultado == (
         DiaMarcadoNoLaboral(
@@ -211,7 +222,7 @@ def test_informa_las_dos_causas_cuando_la_fecha_esta_marcada_y_fuera_de_la_jorna
     )
     calendar_port = FakeCalendarPort([])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([una_fecha(11, 10)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([una_fecha(11, 10)])
 
     assert set(resultado) == {
         DiaMarcadoNoLaboral(
@@ -238,7 +249,7 @@ def test_una_franja_que_no_se_divide_exacto_descarta_el_resto_final():
     )
     calendar_port = FakeCalendarPort([])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 13)])
 
     assert resultado == (
         HorariosDisponibles(fecha=date(2026, 11, 13), horarios=(time(14, 0), time(14, 30))),
@@ -251,7 +262,7 @@ def test_un_turno_ocupado_que_pisa_parcialmente_descarta_los_horarios_que_toca()
     agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
     calendar_port = FakeCalendarPort([un_turno(hora_inicio=a_las(15, 15), hora_fin=a_las(15, 45))])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 13)])
 
     assert resultado == (
         HorariosDisponibles(
@@ -286,7 +297,7 @@ def test_los_horarios_de_varias_jornadas_del_mismo_dia_se_juntan_ordenados():
     )
     calendar_port = FakeCalendarPort([])
 
-    resultado = InformarTurnos(agenda_port, calendar_port).ejecutar([date(2026, 11, 13)])
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).ejecutar([date(2026, 11, 13)])
 
     assert resultado == (
         HorariosDisponibles(
@@ -299,3 +310,134 @@ def test_los_horarios_de_varias_jornadas_del_mismo_dia_se_juntan_ordenados():
             ),
         ),
     )
+
+
+# Escenario: El cliente solicita ver los turnos disponibles para el dia de hoy (RN10).
+
+
+def test_los_horarios_de_hoy_que_ya_pasaron_no_se_ofrecen():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([un_turno()])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 10))).ejecutar(
+        [date(2026, 11, 13)]
+    )
+
+    assert resultado == (
+        HorariosDisponibles(
+            fecha=date(2026, 11, 13),
+            horarios=(
+                time(16, 30),
+                time(17, 0),
+                time(17, 30),
+                time(18, 0),
+                time(18, 30),
+                time(19, 0),
+                time(19, 30),
+            ),
+        ),
+    )
+
+
+def test_el_horario_que_arranca_ahora_mismo_si_se_ofrece():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort()
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 0))).ejecutar(
+        [date(2026, 11, 13)]
+    )
+
+    assert resultado == (
+        HorariosDisponibles(
+            fecha=date(2026, 11, 13),
+            horarios=(
+                time(16, 0),
+                time(16, 30),
+                time(17, 0),
+                time(17, 30),
+                time(18, 0),
+                time(18, 30),
+                time(19, 0),
+                time(19, 30),
+            ),
+        ),
+    )
+
+
+# Escenario: El cliente pide los turnos disponibles para un dia que ya paso (RN11).
+
+
+def test_informa_que_un_dia_ya_pasado_no_se_ofrece():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 10))).ejecutar(
+        [date(2026, 11, 12)]
+    )
+
+    assert resultado == (DiaYaPasado(fecha=date(2026, 11, 12), mensaje="Ese día ya pasó"),)
+
+
+# RN11 consecuencia 2: la marca del dia no laboral gana sobre la fecha pasada (RN09).
+
+
+def test_un_dia_no_laboral_del_pasado_informa_la_marca_y_no_el_paso():
+    agenda_port = FakeAgendaPort(
+        Agenda(
+            jornadas=(una_jornada(),),
+            dias_no_laborales=(un_dia_no_laboral(fecha=una_fecha(12, 11), motivo="Vacaciones"),),
+        )
+    )
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj(a_las(16, 10))).ejecutar(
+        [date(2026, 11, 12)]
+    )
+
+    assert resultado == (
+        DiaMarcadoNoLaboral(
+            fecha=date(2026, 11, 12),
+            motivo="Vacaciones",
+            mensaje="Ese día no se trabaja",
+        ),
+    )
+
+
+# Escenario: el cliente confirma un horario concreto (confirmar-turno.feature).
+
+
+def test_turno_elegido_devuelve_la_franja_que_arranca_a_esa_hora():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(15, 30)
+    )
+
+    assert resultado == TurnoElegido(
+        fecha=date(2026, 11, 13),
+        hora_inicio=time(15, 30),
+        hora_fin=time(16, 0),
+    )
+
+
+def test_turno_elegido_de_un_horario_ocupado_es_none():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([un_turno()])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(15, 0)
+    )
+
+    assert resultado is None
+
+
+def test_turno_elegido_de_un_horario_que_no_existe_en_la_jornada_es_none():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+    calendar_port = FakeCalendarPort([])
+
+    resultado = InformarTurnos(agenda_port, calendar_port, un_reloj()).turno_elegido(
+        date(2026, 11, 13), time(9, 0)
+    )
+
+    assert resultado is None

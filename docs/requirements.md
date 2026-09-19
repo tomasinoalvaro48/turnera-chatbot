@@ -90,6 +90,22 @@ Al registrar un turno, el día no laboral se valida primero: si la fecha está m
 
 Consecuencia: el rechazo por día no laboral gana sobre RN03 (turno en el pasado) y sobre RN01/RN02 (horario ocupado).
 
+RN10
+Al informar los turnos disponibles de una fecha, se descartan los horarios que arrancan antes del momento actual: es la misma regla que RN03 aplica al registrar, para que el cliente no pueda elegir un horario que el registro va a rechazar.
+El momento actual lo aporta el ClockPort, igual que en RN03.
+
+Consecuencia: si el cliente pide la disponibilidad del día de hoy a las 16:10, no se le ofrece ningún horario anterior a las 16:10.
+
+Consecuencia 2: un horario que arranca exactamente en el momento actual sí se ofrece y sí se puede registrar: el límite es semiabierto, igual que RN01 y RN03.
+
+RN11
+Al informar los turnos disponibles, una fecha anterior a hoy es una causa propia, distinta de la fecha marcada como no laboral y de la fecha fuera de jornada: se informa con su propio value object y su propio mensaje, y no ofrece horarios.
+El momento actual lo aporta el ClockPort, igual que en RN03 y RN10.
+
+Consecuencia: una fecha pasada se informa con "Ese día ya pasó" (`dia_ya_pasado`) y sin horarios disponibles, en vez de una lista vacía.
+
+Consecuencia 2: si la fecha pasada además está marcada como no laboral, gana la marca, igual que en RN09: se informa "Ese día no se trabaja".
+
 ## Requerimientos FUNCIONALES:
 
 RF01

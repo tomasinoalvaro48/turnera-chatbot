@@ -19,10 +19,14 @@ Siguen valiendo las reglas ya escritas: el Core no importa infraestructura, los 
 | `AgendaPort` | `in_memory_agenda.py` (desarrollo) → `google_sheets.py` | S1 → S3 |
 | `CalendarPort` | `in_memory_calendar.py` (desarrollo) → `google_calendar.py` | S1 → S2 |
 | `MessagingPort` | `chatwoot.py` (con `httpx`) | S4a |
+| `ConversacionPort` | `in_memory_conversacion.py` (desarrollo) → por decidir | S4b |
+| `InterpretadorDeMensajes` | `interpretador_de_reglas.py` (reglas) → adapter del LLM | S4b |
 
 Los adapters `in_memory_*` existen para poder levantar y probar la app sin credenciales ni red, y quedan para el desarrollo local después.
 
-`MessagingPort` todavía no existe y `chatwoot.py` no puede construirse sin él: el puerto es Core y se crea en S4a.
+`ConversacionPort` e `InterpretadorDeMensajes` son los puertos de la conversación (RNF02 y RNF03):
+el primero guarda el paso de la charla, el segundo traduce el texto del cliente, y los dos viven en
+el Core con su adapter concreto inyectado desde `main.py` (docs/conversacion.md).
 
 ### Nombres alineados
 
@@ -49,12 +53,32 @@ Variables previstas (se agregan a `docs/env.template` cuando llega cada rebanada
 | `CHATWOOT_ASSIGNEE_USER_ID` | S4c | asignar al Dueño la conversación derivada (RNF07) |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | S2 | service account y calendario del negocio (RNF04, RNF05) |
 | `GOOGLE_SHEETS_ID` | S3 | planilla de configuración (RNF10) |
+| `LOG_LEVEL` | transversal | nivel de los logs de consola (por defecto `INFO`) |
+
+## Observabilidad
+
+Los logs de consola se configuran **solo en `src/main.py`** (`configurar_logs`, con
+`logging.basicConfig`): el nivel sale de `LOG_LEVEL` y por defecto es `INFO`. Los demás módulos piden
+su `logger` y nada más; no arman handlers ni formato.
+
+Sirven para verificar la integración a mano contra la instancia de `chatwoot-selfhost`: al arrancar
+se registra la zona horaria, los adapters en memoria y si Chatwoot quedó configurado; en el webhook,
+cada mensaje entrante, cada firma rechazada y cada payload inválido; y en el adapter de Chatwoot,
+cada llamada saliente con su código de respuesta.
+
+- **Nunca se registra el token ni el secret del webhook**, y el rechazo por firma no registra el
+  cuerpo crudo.
+- El texto del cliente es dato personal: las líneas que lo incluyen bajan a `DEBUG` o se retiran
+  cuando la instancia atienda clientes reales.
 
 ## API
 
 `POST /webhooks/chatwoot` es el punto de entrada del sistema (RNF01). En S1 llega el **transporte**: DTOs del payload, validación y códigos de respuesta. En S4c se agrega la verificación de la firma del Agent Bot (`X-Chatwoot-Signature`); el contrato está en [chatwoot.md](./chatwoot.md).
 
-La lógica de conversación (RNF02, RNF03: intención y contexto de la charla) es Core y **necesita especificación del Dueño**: hasta que exista, el endpoint delega en un colaborador inyectado que no decide nada y responde `202`. Ese colaborador se reemplaza en S4b; el endpoint y sus tests no cambian cuando llegue.
+La lógica de conversación (RNF02, RNF03: intención y contexto de la charla) es Core y está en curso
+con la especificación del Dueño: el endpoint delega en `ProcesadorDeConversacion`, que traduce el DTO
+a la llamada de `PedirTurno` y responde `202`. El vocabulario del intérprete de reglas crece con
+cada `.feature` de `/features/conversacion` (docs/conversacion.md).
 
 `GET /health` existe para verificar el arranque y el wiring.
 
@@ -83,5 +107,5 @@ Las versiones nuevas se declaran fijadas (`==`), como `tzdata` y `pytest`: el en
 | S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | mergeado (PR #29) |
 | S2 | Adapter de Google Calendar (`CalendarPort`) | siguiente |
 | S3 | Adapter de Google Sheets (`AgendaPort`) | necesita el formato de la planilla (Dueño) |
-| S4b | Intención y contexto de la conversación (RNF02, RNF03) | necesita un `.feature` (Dueño) |
+| S4b | Intención y contexto de la conversación (RNF02, RNF03) | en curso: `PedirTurno` con el intérprete de reglas |
 | S4c | Verificación de la firma del webhook (RNF01) y asignación al Dueño (RNF07) | en curso |

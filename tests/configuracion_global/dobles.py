@@ -49,3 +49,54 @@ class FakeClock:
 
     def ahora(self):
         return self._ahora
+
+
+class FakeConversacionPort:
+    """Doble de prueba en memoria del ConversacionPort.
+
+    Guarda lo que reciba y no importa la entidad de dominio: igual que el resto de este modulo,
+    tiene que seguir colectando mientras el Core de conversacion todavia no existe.
+    """
+
+    def __init__(self, conversaciones=None):
+        self._conversaciones = {
+            conversacion.conversacion_id: conversacion for conversacion in (conversaciones or [])
+        }
+        self.conversaciones_guardadas = []
+
+    def obtener(self, conversacion_id):
+        return self._conversaciones.get(conversacion_id)
+
+    def guardar(self, conversacion):
+        self._conversaciones[conversacion.conversacion_id] = conversacion
+        self.conversaciones_guardadas.append(conversacion)
+
+
+class FakeInterpretador:
+    """Doble de prueba del interpretador: devuelve la intencion que el test le pide por texto.
+
+    El interprete real traduce texto libre y tiene sus propios tests; aca se lo reemplaza para
+    probar la maquina de estados del caso de uso (docs/conversacion.md).
+    """
+
+    def __init__(self, intenciones=None):
+        self._intenciones = dict(intenciones or {})
+        self.textos_recibidos = []
+
+    def interpretar(self, texto, conversacion):
+        self.textos_recibidos.append(texto)
+        return self._intenciones[texto]
+
+
+class FakeMessagingPort:
+    """Doble de prueba en memoria del MessagingPort."""
+
+    def __init__(self):
+        self.mensajes = []
+        self.derivaciones = []
+
+    def enviar_mensaje(self, conversacion_id, texto):
+        self.mensajes.append((conversacion_id, texto))
+
+    def derivar_a_humano(self, conversacion_id):
+        self.derivaciones.append(conversacion_id)

@@ -22,6 +22,16 @@ class ConversacionDeChatwoot(BaseModel):
     id: int
 
 
+class RemitenteDeChatwoot(BaseModel):
+    """Remitente del mensaje: su telefono es la identidad del cliente (hueco #41).
+
+    El nombre del campo (`sender.phone_number`) esta pendiente de contrastar contra un payload real
+    de la instancia, por eso tanto el remitente como el telefono son opcionales.
+    """
+
+    phone_number: str | None = None
+
+
 class PayloadDeChatwoot(BaseModel):
     """Payload del webhook de Chatwoot (RNF01)."""
 
@@ -29,6 +39,7 @@ class PayloadDeChatwoot(BaseModel):
     message_type: str | None = None
     content: str | None = None
     conversation: ConversacionDeChatwoot
+    sender: RemitenteDeChatwoot | None = None
 
 
 @dataclass(frozen=True)
@@ -37,3 +48,4 @@ class MensajeEntrante:
 
     conversacion_id: int
     texto: str
+    telefono: str | None = None
