@@ -67,24 +67,37 @@ class InterpretadorDeReglas:
     def interpretar(self, texto: str, conversacion: Conversacion) -> Intencion:
         """Devuelve la intencion candidata con las expresiones que reconoce en el texto."""
         semana = _semana(texto)
+        fecha = _fecha(texto)
+        dia_y_mes = _dia_y_mes(texto)
+        dia_semana = _dia_de_semana(texto)
 
-        if _PIDE_TURNO.search(texto):
-            return Intencion(
-                tipo=TipoDeIntencion.PEDIR_TURNO,
-                fecha=_fecha(texto),
-                dia_y_mes=_dia_y_mes(texto),
-                dia_semana=_dia_de_semana(texto),
-                semana=semana,
-                hora=_hora(texto),
-                nombre=_nombre(texto),
-            )
+        # La contestacion a "¿Hoy o el que viene?" no menciona el turno: es la respuesta a la
+        # pregunta que el bot acaba de hacer, asi que solo significa algo en ese paso de la charla.
+        responde_la_pregunta_del_dia = (
+            conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA
+            and _hay_referencia_del_dia(semana, fecha, dia_y_mes, dia_semana)
+        )
 
-        # La respuesta "el que viene" no menciona el turno: es la contestacion a la pregunta que el
-        # bot acaba de hacer, asi que solo significa algo en ese paso de la charla.
-        if semana is not None and conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA:
-            return Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, semana=semana)
+        if not _PIDE_TURNO.search(texto) and not responde_la_pregunta_del_dia:
+            return Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
-        return Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+        return Intencion(
+            tipo=TipoDeIntencion.PEDIR_TURNO,
+            fecha=fecha,
+            dia_y_mes=dia_y_mes,
+            dia_semana=dia_semana,
+            semana=semana,
+            hora=_hora(texto),
+            nombre=_nombre(texto),
+        )
+
+
+def _hay_referencia_del_dia(semana, fecha, dia_y_mes, dia_semana) -> bool:
+    """Cualquier forma de decir un dia: "hoy", "el que viene", "el viernes", "19/11/2026".
+
+    La comprobacion es contra None y no por veracidad: el lunes es 0 y tambien es un dia.
+    """
+    return any(valor is not None for valor in (semana, fecha, dia_y_mes, dia_semana))
 
 
 def _fecha(texto: str) -> date | None:
