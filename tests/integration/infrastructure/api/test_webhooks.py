@@ -163,6 +163,18 @@ def test_sin_remitente_el_mensaje_queda_sin_telefono():
     ]
 
 
+def test_un_remitente_sin_telefono_deja_el_mensaje_sin_telefono():
+    """El telefono del remitente puede venir vacio: el mensaje entra igual."""
+    cliente, procesador = un_cliente()
+
+    respuesta = post_firmado(cliente, {**UN_MENSAJE_ENTRANTE, "sender": {"id": 1, "name": "Rita"}})
+
+    assert respuesta.status_code == 202
+    assert procesador.mensajes == [
+        MensajeEntrante(conversacion_id=7, texto="Hola, quiero un turno", telefono=None)
+    ]
+
+
 # Verificacion de la firma (RNF01).
 
 

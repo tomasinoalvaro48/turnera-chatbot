@@ -593,3 +593,23 @@ def test_un_mensaje_sin_telefono_no_borra_el_que_ya_estaba():
     pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="quiero sacar un turno")
 
     assert conversaciones.conversaciones_guardadas[-1].telefono == "+5493402666666"
+
+
+def test_un_telefono_nuevo_reemplaza_al_anterior():
+    """El telefono que trae el mensaje manda: es la identidad con la que se registra el turno."""
+    pedir_turno, conversaciones, _ = un_pedidor(
+        {"quiero sacar un turno": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO)},
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY,
+            telefono="+5493402666666",
+        ),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION,
+        texto="quiero sacar un turno",
+        telefono="+5495555555555",
+    )
+
+    assert conversaciones.conversaciones_guardadas[-1].telefono == "+5495555555555"
