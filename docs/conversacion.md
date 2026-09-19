@@ -74,9 +74,9 @@ elige: pregunta (`features/conversacion/pedir-turno.feature`).
 @dataclass(frozen=True)
 class Conversacion:
     conversacion_id: int
-    estado: EstadoConversacion
-    borrador: PedidoDeTurno | None   # lo que ya sabemos y todavia no se confirmo
-    actualizado_en: datetime
+    actualizado_en: datetime           # lo que mide la expiracion del contexto
+    estado: EstadoConversacion = EstadoConversacion.ESPERANDO_INTENCION
+    borrador: PedidoDeTurno | None = None   # lo que ya sabemos y todavia no se confirmo
 ```
 
 - **La clave es `conversacion_id`**, no el teléfono: es lo que el webhook entrega hoy, Chatwoot
