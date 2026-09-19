@@ -135,9 +135,6 @@ Comportamiento en `features/conversacion/mensajes-simultaneos.feature`.
   veces. No está especificado todavía.
 - **Persistencia real del contexto** (Chatwoot custom attributes vs store propio).
 - **Adapter LLM** del intérprete.
-- **"Quiero un turno para hoy"**: `InformarTurnos` no filtra los horarios de hoy que ya pasaron
-  (no recibe el reloj). Si la conversación resuelve una referencia al día de hoy, la lista puede
-  ofrecer un horario que `RegistrarTurno` rechaza después por RN03.
 
 ## Cómo se prueba
 

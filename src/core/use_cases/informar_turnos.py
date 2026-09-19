@@ -5,12 +5,16 @@ Calcula los horarios libres de una o mas fechas a partir de la jornada del Dueno
 parsea JSON de terceros y no sabe como se persisten los turnos ni la configuracion
 (docs/architecture.md, reglas 6 y 10).
 
+Los horarios de hoy que ya arrancaron no se ofrecen (RN10): el momento actual lo aporta un
+ClockPort inyectado, igual que en RegistrarTurno (RN03), para que el cliente no pueda elegir un
+horario que el registro va a rechazar.
+
 RF12 (docs/requirements.md): el cliente pide uno o mas dias y recibe la disponibilidad.
 Las causas por las que una fecha no tiene disponibilidad se informan por separado y con
 mensajes propios (RN07): la fecha esta marcada como no laboral en la Agenda
 (`DiaMarcadoNoLaboral`) o no pertenece a ninguna jornada del Dueno
-(`DiaFueraDeJornada`). Una fecha marcada no ofrece horarios, aunque caiga en un dia
-habil.
+(`DiaFueraDeJornada`) o ya paso (`DiaYaPasado`, RN11). Una fecha marcada no ofrece horarios,
+aunque caiga en un dia habil.
 
 Limite conocido: los turnos ocupados se comparan por hora de reloj contra las franjas de
 la jornada. RN02 (un turno que cruza la medianoche sigue ocupando la madrugada del dia
@@ -19,7 +23,7 @@ siguiente) todavia no esta cubierto por la especificacion de esta feature.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time
 
 from core.domain.agenda import Agenda
 from core.domain.dia_no_laboral import DiaNoLaboral
@@ -27,9 +31,11 @@ from core.domain.jornada_laboral import JornadaLaboral
 from core.domain.turno import Turno
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
+from core.ports.clock_port import ClockPort
 
 MENSAJE_DIA_FUERA_DE_JORNADA = "Ese día no es parte de la jornada laboral"
 MENSAJE_DIA_NO_SE_TRABAJA = "Ese día no se trabaja"
+MENSAJE_DIA_YA_PASO = "Ese día ya pasó"
 
 
 @dataclass(frozen=True)
@@ -58,15 +64,28 @@ class DiaMarcadoNoLaboral:
     mensaje: str
 
 
-ResultadoDeFecha = HorariosDisponibles | DiaFueraDeJornada | DiaMarcadoNoLaboral
+@dataclass(frozen=True)
+class DiaYaPasado:
+    """La fecha es anterior a hoy: no hay horarios que ofrecer (RN11)."""
+
+    fecha: date
+    mensaje: str
+
+
+ResultadoDeFecha = (
+    HorariosDisponibles | DiaFueraDeJornada | DiaMarcadoNoLaboral | DiaYaPasado
+)
 
 
 class InformarTurnos:
     """Informa los horarios disponibles de una o mas fechas."""
 
-    def __init__(self, agenda_port: AgendaPort, calendar_port: CalendarPort) -> None:
+    def __init__(
+        self, agenda_port: AgendaPort, calendar_port: CalendarPort, clock_port: ClockPort
+    ) -> None:
         self._agenda_port = agenda_port
         self._calendar_port = calendar_port
+        self._clock_port = clock_port
 
     def ejecutar(self, fechas: Sequence[date]) -> tuple[ResultadoDeFecha, ...]:
         """Devuelve un resultado por causa y por fecha, en el orden en que se pidieron."""
@@ -79,33 +98,28 @@ class InformarTurnos:
         marcado = self._dia_marcado(agenda, fecha)
         jornadas = self._jornadas_de(agenda, fecha)
 
-        resultados: list[ResultadoDeFecha] = []
         if marcado is not None:
-            resultados.append(
+            # RN07 y RN09: la marca gana, y si ademas la fecha esta fuera de jornada se informan
+            # las dos causas.
+            resultados: list[ResultadoDeFecha] = [
                 DiaMarcadoNoLaboral(
                     fecha=fecha,
                     motivo=marcado.motivo,
                     mensaje=MENSAJE_DIA_NO_SE_TRABAJA,
                 )
-            )
+            ]
+            if not jornadas:
+                resultados.append(_fuera_de_jornada(agenda, fecha))
+            return resultados
+
+        if self._es_pasada(fecha):
+            # RN11: una fecha pasada es una causa propia, no una lista de horarios vacia.
+            return [DiaYaPasado(fecha=fecha, mensaje=MENSAJE_DIA_YA_PASO)]
+
         if not jornadas:
-            # RN07: una fecha marcada y ademas fuera de jornada informa las dos causas.
-            resultados.append(
-                DiaFueraDeJornada(
-                    fecha=fecha,
-                    jornadas=agenda.jornadas,
-                    mensaje=MENSAJE_DIA_FUERA_DE_JORNADA,
-                )
-            )
-        elif marcado is None:
-            # Un dia no laboral no tiene horarios que ofrecer, aunque sea dia habil.
-            resultados.append(
-                HorariosDisponibles(
-                    fecha=fecha,
-                    horarios=self._horarios_libres(jornadas, fecha),
-                )
-            )
-        return resultados
+            return [_fuera_de_jornada(agenda, fecha)]
+
+        return [HorariosDisponibles(fecha=fecha, horarios=self._horarios_libres(jornadas, fecha))]
 
     def _dia_marcado(self, agenda: Agenda, fecha: date) -> DiaNoLaboral | None:
         """Dia no laboral que corresponde a la fecha, si esta marcado."""
@@ -117,17 +131,23 @@ class InformarTurnos:
             jornada for jornada in agenda.jornadas if fecha.weekday() in jornada.dias_habiles
         )
 
+    def _es_pasada(self, fecha: date) -> bool:
+        """RN11: la fecha es anterior a hoy, en la zona del reloj del negocio."""
+        return fecha < self._clock_port.ahora().date()
+
     def _horarios_libres(
         self, jornadas: tuple[JornadaLaboral, ...], fecha: date
     ) -> tuple[time, ...]:
-        """Horarios de las franjas que ningun turno ocupado pisa."""
+        """Horarios de las franjas que ningun turno ocupado pisa y que no hayan pasado (RN10)."""
         ocupados = self._calendar_port.listar_turnos(fecha)
+        ahora = self._clock_port.ahora()
         libres = [
             hora
             for jornada in jornadas
             for franja in jornada.franjas
             for hora in self._inicios_de(franja.hora_inicio, franja.hora_fin, jornada.duracion_turno)
-            if not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
+            if not _ya_paso(hora, fecha, ahora)
+            and not self._esta_ocupado(hora, jornada.duracion_turno, ocupados)
         ]
         return tuple(sorted(libres))
 
@@ -152,6 +172,26 @@ class InformarTurnos:
             and _a_minutos(turno.hora_inicio.time()) < fin
             for turno in ocupados
         )
+
+
+def _fuera_de_jornada(agenda: Agenda, fecha: date) -> DiaFueraDeJornada:
+    """RN07: la fecha no cae en ninguna jornada del Dueno; se le muestran las jornadas."""
+    return DiaFueraDeJornada(
+        fecha=fecha,
+        jornadas=agenda.jornadas,
+        mensaje=MENSAJE_DIA_FUERA_DE_JORNADA,
+    )
+
+
+def _ya_paso(hora: time, fecha: date, ahora: datetime) -> bool:
+    """RN10: un horario de hoy que ya arranco no se ofrece.
+
+    El limite es semiabierto, igual que RN01 y RN03: un turno que arranca justo ahora todavia se
+    puede registrar, asi que tambien se ofrece.
+    """
+    if fecha != ahora.date():
+        return False
+    return datetime.combine(fecha, hora, tzinfo=ahora.tzinfo) < ahora
 
 
 def _a_minutos(hora: time) -> int:

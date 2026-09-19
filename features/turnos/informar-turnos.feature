@@ -61,3 +61,35 @@ Dados los días no laborales del dueño:
     | motivo | "Vacaciones" |
     Cuando el cliente solicita ver los turnos disponibles para la fecha 10/10/2026
     Entonces se muestra "Ese día no se trabaja"
+    Escenario: El cliente solicita ver los turnos disponibles para el día de hoy
+        Dada la jornada laboral del dueño:
+        | hora_inicio    |  14:00            |
+        | hora_fin       |  20:00            |
+        | duracion_turno |  30 (minutos)     |
+        | dias_habiles   |  0, 1, 2, 3, 4, 5 |
+        Y los turnos ocupados:
+        |             |  turno1    |
+        | fecha       | 13/11/2026 |
+        | nombre      | Alvaro     |
+        | telefono    | 3402666666 |
+        | hora_inicio | 15:00      |
+        | hora_fin    | 15:30      |
+        Y que hoy es el viernes 13/11/2026 a las 16:10
+        Cuando el cliente solicita ver los turnos disponibles para la fecha 13/11/2026
+        Entonces se ven los horarios disponibles:
+        """
+        16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30
+        """
+
+    Escenario: El cliente solicita ver los turnos disponibles para el día de hoy y el horario que arranca ahora mismo sigue disponible
+        Dada la jornada laboral del dueño:
+        | hora_inicio    |  14:00            |
+        | hora_fin       |  20:00            |
+        | duracion_turno |  30 (minutos)     |
+        | dias_habiles   |  0, 1, 2, 3, 4, 5 |
+        Y que hoy es el viernes 13/11/2026 a las 16:00
+        Cuando el cliente solicita ver los turnos disponibles para la fecha 13/11/2026
+        Entonces se ven los horarios disponibles:
+        """
+        16:00 - 16:30 - 17:00 - 17:30 - 18:00 - 18:30 - 19:00 - 19:30
+        """
