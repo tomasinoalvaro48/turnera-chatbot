@@ -15,6 +15,7 @@ Todavia no hay caso de uso para las otras intenciones: se ignoran hasta que lleg
 """
 
 from datetime import date, datetime, time, timedelta
+from dataclasses import replace
 
 from core.domain.conversacion import (
     Conversacion,
@@ -63,13 +64,21 @@ class PedirTurno:
         self._mensajeria = mensajeria
         self._reloj = reloj
 
-    def ejecutar(self, conversacion_id: int, texto: str) -> None:
-        """Interpreta el texto, avanza el contexto de la conversacion y le responde al cliente."""
+    def ejecutar(self, conversacion_id: int, texto: str, telefono: str | None = None) -> None:
+        """Interpreta el texto, avanza el contexto de la conversacion y le responde al cliente.
+
+        `telefono` es la identidad con la que se registra el turno y la que permite buscar los
+        turnos del cliente: entra con el mensaje y queda en el contexto. Un mensaje sin telefono no
+        borra el que ya estaba guardado (hueco #41 de docs/pendientes.md).
+        """
         ahora = self._reloj.ahora()
         conversacion = self._conversaciones.obtener(conversacion_id) or Conversacion(
             conversacion_id=conversacion_id,
             actualizado_en=ahora,
         )
+        if telefono is not None and telefono != conversacion.telefono:
+            conversacion = replace(conversacion, telefono=telefono)
+
         intencion = self._interpretador.interpretar(texto, conversacion)
 
         if intencion.tipo is not TipoDeIntencion.PEDIR_TURNO:
@@ -231,6 +240,7 @@ class PedirTurno:
                 actualizado_en=ahora,
                 estado=estado,
                 borrador=borrador,
+                telefono=conversacion.telefono,
             )
         )
 

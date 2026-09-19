@@ -20,4 +20,4 @@ class ProcesadorDeConversacion:
 
     def procesar(self, mensaje: MensajeEntrante) -> None:
         """Le pasa el mensaje del cliente al caso de uso de conversacion."""
-        self._pedir_turno.ejecutar(mensaje.conversacion_id, mensaje.texto)
+        self._pedir_turno.ejecutar(mensaje.conversacion_id, mensaje.texto, mensaje.telefono)
