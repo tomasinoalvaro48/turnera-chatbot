@@ -104,3 +104,18 @@ def test_un_pedido_de_turno_llega_hasta_la_mensajeria_y_no_avanza_si_falla(monke
 
     # El contexto no avanza si no se pudo responder: un reintento de Chatwoot vuelve a empezar igual.
     assert app.state.dependencias.conversaciones.obtener(7) is None
+
+
+# El ruteo por intencion (docs/conversacion.md): "Hola" no pide un turno, va al caso de uso Saludar.
+
+
+def test_un_saludo_llega_hasta_la_mensajeria(monkeypatch):
+    monkeypatch.setenv("CHATWOOT_BASE_URL", "")
+    monkeypatch.setenv("CHATWOOT_ACCOUNT_ID", "")
+    monkeypatch.setenv("CHATWOOT_API_TOKEN", "")
+
+    app = build_app()
+
+    with pytest.raises(MensajeriaNoDisponibleError):
+        app.state.procesar.procesar(MensajeEntrante(conversacion_id=7, texto="Hola"))
+

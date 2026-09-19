@@ -66,6 +66,9 @@ _CONFIRMA = re.compile(
     r"^\s*(si|sí|dale|confirmo|ok|de acuerdo|listo)\s*[.!]*\s*$", re.IGNORECASE
 )
 
+# El saludo es la presentacion del cliente: se reconoce al principio del mensaje.
+_SALUDO = re.compile(r"^\s*(hola|buenas|buen d[ií]a|hey)\b", re.IGNORECASE)
+
 
 class InterpretadorDeReglas:
     """Implementacion de `InterpretadorDeMensajes` con coincidencias de texto."""
@@ -82,6 +85,10 @@ class InterpretadorDeReglas:
         # El bot acaba de preguntar "¿Confirmas el turno...?": un "si" suelto es la respuesta.
         if conversacion.estado is EstadoConversacion.CONFIRMANDO_TURNO and _CONFIRMA.match(texto):
             return Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)
+
+        # El cliente saluda: si ademas pide un turno, gana el pedido (el saludo no pide nada).
+        if _SALUDO.search(texto) and not _PIDE_TURNO.search(texto):
+            return Intencion(tipo=TipoDeIntencion.SALUDO)
 
         # El bot acaba de preguntar "¿Cual es tu nombre y apellido?": lo que sigue es el nombre,
         # salvo que el cliente este corrigiendo el dia o la hora.

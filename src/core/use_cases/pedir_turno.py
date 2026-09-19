@@ -10,8 +10,9 @@ informan con el mensaje de su causa, sin que este caso de uso las evalue.
 
 Los textos de las respuestas son contenido del negocio y viven aca, no en el adapter de mensajeria.
 
-Todavia no hay caso de uso para las otras intenciones: se ignoran hasta que llegue su feature
-(mensaje-no-entendido, pedir-humano).
+El saludo (`Saludar`) se atiende antes de este caso de uso: esta clase es la entrada del flujo de
+turnos. Las demas intenciones todavia no tienen caso de uso y se ignoran hasta que llegue su
+feature (mensaje-no-entendido, pedir-humano).
 """
 
 from datetime import date, datetime, time, timedelta
@@ -40,6 +41,7 @@ from core.use_cases.informar_turnos import (
     ya_paso,
 )
 from core.use_cases.registrar_turno import MENSAJE_TURNO_EN_EL_PASADO, RegistrarTurno
+from core.use_cases.saludar import Saludar
 
 MENSAJE_SIN_FECHA_HORA = "¿Para qué día y hora querés el turno?"
 MENSAJE_HOY_O_EL_QUE_VIENE = "¿Para hoy o el que viene?"
@@ -61,6 +63,7 @@ class PedirTurno:
         mensajeria: MessagingPort,
         reloj: ClockPort,
         registrar_turno: RegistrarTurno,
+        saludar: Saludar,
     ) -> None:
         self._conversaciones = conversaciones
         self._interpretador = interpretador
@@ -68,6 +71,7 @@ class PedirTurno:
         self._mensajeria = mensajeria
         self._reloj = reloj
         self._registrar_turno = registrar_turno
+        self._saludar = saludar
 
     def ejecutar(self, conversacion_id: int, texto: str, telefono: str | None = None) -> None:
         """Interpreta el texto, avanza el contexto de la conversacion y le responde al cliente.
@@ -85,6 +89,10 @@ class PedirTurno:
             conversacion = replace(conversacion, telefono=telefono)
 
         intencion = self._interpretador.interpretar(texto, conversacion)
+
+        if intencion.tipo is TipoDeIntencion.SALUDO:
+            self._saludar.ejecutar(conversacion, ahora)
+            return
 
         if intencion.tipo is TipoDeIntencion.CONFIRMAR_TURNO:
             self._confirmar(conversacion, ahora)

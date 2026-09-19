@@ -47,6 +47,7 @@ from core.use_cases.pedir_turno import PedirTurno
 from core.use_cases.registrar_dia_no_laboral import RegistrarDiaNoLaboral
 from core.use_cases.registrar_jornada_laboral import RegistrarJornadaLaboral
 from core.use_cases.registrar_turno import RegistrarTurno
+from core.use_cases.saludar import Saludar
 from infrastructure.adapters.chatwoot import ChatwootMessaging
 from infrastructure.adapters.in_memory_agenda import InMemoryAgenda
 from infrastructure.adapters.in_memory_calendar import InMemoryCalendar
@@ -194,6 +195,7 @@ def construir_dependencias() -> Dependencias:
             mensajeria,
             reloj,
             registrar_turno,
+            Saludar(datos_del_negocio, conversaciones, mensajeria),
         ),
     )
 

@@ -31,6 +31,7 @@ class TipoDeIntencion(StrEnum):
 
     PEDIR_TURNO = "pedir_turno"
     CONFIRMAR_TURNO = "confirmar_turno"
+    SALUDO = "saludo"
     DESCONOCIDA = "desconocida"
 
 
