@@ -20,6 +20,7 @@ from configuracion_global.dobles import (
     FakeCalendarPort,
     FakeClock,
     FakeConversacionPort,
+    FakeDatosDelNegocio,
     FakeInterpretador,
     FakeMessagingPort,
 )
@@ -27,6 +28,7 @@ from configuracion_global.jornadas import una_jornada
 from configuracion_global.turnos import a_las, un_turno
 
 from core.domain.agenda import Agenda
+from core.domain.datos_del_negocio import DatosDelNegocio
 from core.domain.conversacion import (
     Conversacion,
     EstadoConversacion,
@@ -39,8 +41,15 @@ from core.domain.turno import Turno
 from core.use_cases.informar_turnos import InformarTurnos
 from core.use_cases.pedir_turno import PedirTurno
 from core.use_cases.registrar_turno import RegistrarTurno
+from core.use_cases.saludar import Saludar
 
 CONVERSACION = 7
+
+DATOS_DEL_NEGOCIO_DE_PRUEBA = DatosDelNegocio(
+    nombre_del_negocio="Peluquería de Prueba",
+    nombre_del_dueno="Santiago",
+    ubicacion="Calle de prueba 1",
+)
 
 # El escenario "fecha con disponibilidad parcial" del .feature: dos franjas, 30 minutos, de lunes a
 # sabado.
@@ -85,6 +94,7 @@ def un_pedidor(intenciones, ahora=HOY, agenda=None, ocupados=None, conversacion=
         mensajeria=mensajeria,
         reloj=reloj,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
+        saludar=Saludar(FakeDatosDelNegocio(DATOS_DEL_NEGOCIO_DE_PRUEBA), conversaciones, mensajeria),
     )
     return pedir_turno, conversaciones, mensajeria
 
@@ -119,6 +129,7 @@ def un_confirmador(
         mensajeria=mensajeria,
         reloj=reloj,
         registrar_turno=RegistrarTurno(calendario, reloj, agenda_port),
+        saludar=Saludar(FakeDatosDelNegocio(DATOS_DEL_NEGOCIO_DE_PRUEBA), conversaciones, mensajeria),
     )
     return pedir_turno, conversaciones, mensajeria, calendario
 

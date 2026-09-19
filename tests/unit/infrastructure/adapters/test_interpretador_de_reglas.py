@@ -266,3 +266,16 @@ def test_una_confirmacion_fuera_de_la_pregunta_no_significa_nada():
 def test_el_que_viene_fuera_de_la_pregunta_no_significa_nada():
     """`UNA_CONVERSACION` esta en ESPERANDO_INTENCION: ahi "el que viene" no cierra ninguna pregunta."""
     assert interpretar("el que viene") == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+# Escenario: el cliente realiza un saludo de presentación (saludo.feature).
+
+
+@pytest.mark.parametrize("texto", ["Hola", "hola", "Buenas", "buen día", "Buenas tardes", "Hey"])
+def test_reconoce_el_saludo(texto):
+    assert interpretar(texto) == Intencion(tipo=TipoDeIntencion.SALUDO)
+
+
+def test_un_saludo_con_un_pedido_de_turno_es_pedir_turno():
+    """Si ademas pide un turno, gana el pedido: el saludo es solo cuando no pide nada."""
+    assert interpretar("hola quiero un turno").tipo is TipoDeIntencion.PEDIR_TURNO
