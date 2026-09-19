@@ -25,6 +25,9 @@ from core.domain.conversacion import (
     ReferenciaDeSemana,
     TipoDeIntencion,
 )
+from core.domain.errors import DiaNoLaboralError, HorarioOcupadoError, TurnoEnElPasadoError
+from core.domain.turno import Turno
+from core.domain.turno_elegido import TurnoElegido
 from core.ports.clock_port import ClockPort
 from core.ports.conversacion_port import ConversacionPort
 from core.ports.interpretador_port import InterpretadorDeMensajes
@@ -36,7 +39,7 @@ from core.use_cases.informar_turnos import (
     ResultadoDeFecha,
     ya_paso,
 )
-from core.use_cases.registrar_turno import MENSAJE_TURNO_EN_EL_PASADO
+from core.use_cases.registrar_turno import MENSAJE_TURNO_EN_EL_PASADO, RegistrarTurno
 
 MENSAJE_SIN_FECHA_HORA = "¿Para qué día y hora querés el turno?"
 MENSAJE_HOY_O_EL_QUE_VIENE = "¿Para hoy o el que viene?"
@@ -57,12 +60,14 @@ class PedirTurno:
         informar_turnos: InformarTurnos,
         mensajeria: MessagingPort,
         reloj: ClockPort,
+        registrar_turno: RegistrarTurno,
     ) -> None:
         self._conversaciones = conversaciones
         self._interpretador = interpretador
         self._informar_turnos = informar_turnos
         self._mensajeria = mensajeria
         self._reloj = reloj
+        self._registrar_turno = registrar_turno
 
     def ejecutar(self, conversacion_id: int, texto: str, telefono: str | None = None) -> None:
         """Interpreta el texto, avanza el contexto de la conversacion y le responde al cliente.
@@ -80,6 +85,10 @@ class PedirTurno:
             conversacion = replace(conversacion, telefono=telefono)
 
         intencion = self._interpretador.interpretar(texto, conversacion)
+
+        if intencion.tipo is TipoDeIntencion.CONFIRMAR_TURNO:
+            self._confirmar(conversacion, ahora)
+            return
 
         if intencion.tipo is not TipoDeIntencion.PEDIR_TURNO:
             return
@@ -116,6 +125,64 @@ class PedirTurno:
             return
 
         self._informar_la_fecha(conversacion, fecha, ahora)
+
+    def _confirmar(self, conversacion: Conversacion, ahora: datetime) -> None:
+        """El cliente confirmo el horario: se registra el turno y se le avisa.
+
+        El horario se vuelve a resolver ahora en vez de confiar en el borrador: si se ocupo mientras
+        el cliente pensaba, no se registra nada y se le ofrecen los horarios que quedan.
+        """
+        borrador = conversacion.borrador
+        elegido = self._turno_elegido(borrador)
+
+        if elegido is None:
+            if borrador is not None and borrador.fecha is not None:
+                self._informar_la_fecha(conversacion, borrador.fecha, ahora)
+            else:
+                self._avanzar(
+                    conversacion,
+                    [MENSAJE_SIN_FECHA_HORA],
+                    EstadoConversacion.ESPERANDO_FECHA_HORA,
+                    ahora,
+                )
+            return
+
+        if conversacion.telefono is None:
+            # Sin telefono no hay identidad con la que registrar el turno: el aviso al cliente queda
+            # pendiente de su propia feature (hueco #41 de docs/pendientes.md).
+            return
+
+        turno = Turno(
+            nombre=borrador.nombre or "",
+            telefono=conversacion.telefono,
+            hora_inicio=_a_datetime(elegido.fecha, elegido.hora_inicio, ahora),
+            hora_fin=_a_datetime(elegido.fecha, elegido.hora_fin, ahora),
+        )
+
+        try:
+            mensaje = self._registrar_turno.ejecutar(turno)
+        except (DiaNoLaboralError, HorarioOcupadoError, TurnoEnElPasadoError) as error:
+            # El error del dominio ya trae el texto que fija su regla (RN09, RN01 y RN03).
+            self._avanzar(
+                conversacion,
+                [str(error)],
+                EstadoConversacion.ESPERANDO_FECHA_HORA,
+                ahora,
+            )
+            return
+
+        self._avanzar(
+            conversacion,
+            [f"{mensaje}. ¡Nos vemos!"],
+            EstadoConversacion.ESPERANDO_INTENCION,
+            ahora,
+        )
+
+    def _turno_elegido(self, borrador: PedidoDeTurno | None) -> TurnoElegido | None:
+        """El horario del borrador, si el contexto tiene todo lo que hace falta para registrarlo."""
+        if borrador is None or borrador.fecha is None or borrador.hora is None:
+            return None
+        return self._informar_turnos.turno_elegido(borrador.fecha, borrador.hora)
 
     def _informar_la_fecha(self, conversacion: Conversacion, fecha: date, ahora: datetime) -> None:
         """Responde con lo que InformarTurnos sabe de esa fecha y deja el contexto donde va."""
@@ -243,6 +310,11 @@ class PedirTurno:
                 telefono=conversacion.telefono,
             )
         )
+
+
+def _a_datetime(fecha: date, hora: time, ahora: datetime) -> datetime:
+    """Fecha y hora con la zona del reloj: el Core no conoce el nombre de la zona (RN01)."""
+    return datetime.combine(fecha, hora, tzinfo=ahora.tzinfo)
 
 
 def _es_ambigua(intencion: Intencion, hoy: date) -> bool:

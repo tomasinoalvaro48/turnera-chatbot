@@ -29,6 +29,7 @@ from core.domain.agenda import Agenda
 from core.domain.dia_no_laboral import DiaNoLaboral
 from core.domain.jornada_laboral import JornadaLaboral
 from core.domain.turno import Turno
+from core.domain.turno_elegido import TurnoElegido
 from core.ports.agenda_port import AgendaPort
 from core.ports.calendar_port import CalendarPort
 from core.ports.clock_port import ClockPort
@@ -93,6 +94,39 @@ class InformarTurnos:
         return tuple(
             resultado for fecha in fechas for resultado in self._resultados_de(agenda, fecha)
         )
+
+    def turno_elegido(self, fecha: date, hora: time) -> TurnoElegido | None:
+        """Devuelve el turno concreto que arranca a esa hora, si ese horario esta libre.
+
+        Es la consulta que hace la conversacion cuando el cliente elige un horario: la duracion la
+        define la jornada, y el horario se vuelve a resolver en el momento de confirmar, asi que un
+        horario que se ocupo mientras el cliente pensaba no se confirma. `None` significa que ese
+        horario no es uno de los libres: ocupado, fuera de la jornada, dia marcado o ya pasado.
+        """
+        agenda = self._agenda_port.obtener_agenda()
+        if self._dia_marcado(agenda, fecha) is not None:
+            return None
+
+        ocupados = self._calendar_port.listar_turnos(fecha)
+        ahora = self._clock_port.ahora()
+
+        for jornada in self._jornadas_de(agenda, fecha):
+            for franja in jornada.franjas:
+                inicios = self._inicios_de(
+                    franja.hora_inicio, franja.hora_fin, jornada.duracion_turno
+                )
+                if hora not in inicios:
+                    continue
+                if ya_paso(fecha, hora, ahora):
+                    return None
+                if self._esta_ocupado(hora, jornada.duracion_turno, ocupados):
+                    return None
+                return TurnoElegido(
+                    fecha=fecha,
+                    hora_inicio=hora,
+                    hora_fin=_a_hora(_a_minutos(hora) + jornada.duracion_turno),
+                )
+        return None
 
     def _resultados_de(self, agenda: Agenda, fecha: date) -> list[ResultadoDeFecha]:
         marcado = self._dia_marcado(agenda, fecha)

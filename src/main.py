@@ -155,6 +155,7 @@ def construir_dependencias() -> Dependencias:
     mensajeria = construir_mensajeria()
     conversaciones = InMemoryConversacion()
     informar_turnos = InformarTurnos(agenda, calendario, reloj)
+    registrar_turno = RegistrarTurno(calendario, reloj, agenda)
 
     logger.warning(
         "Agenda de DESARROLLO cargada (franja de 10:00 a 12:00 y 25/12/2026 no laboral): "
@@ -167,7 +168,7 @@ def construir_dependencias() -> Dependencias:
         calendario=calendario,
         mensajeria=mensajeria,
         conversaciones=conversaciones,
-        registrar_turno=RegistrarTurno(calendario, reloj, agenda),
+        registrar_turno=registrar_turno,
         registrar_jornada_laboral=RegistrarJornadaLaboral(agenda),
         registrar_dia_no_laboral=RegistrarDiaNoLaboral(agenda),
         informar_turnos=informar_turnos,
@@ -177,6 +178,7 @@ def construir_dependencias() -> Dependencias:
             informar_turnos,
             mensajeria,
             reloj,
+            registrar_turno,
         ),
     )
 

@@ -30,6 +30,7 @@ class TipoDeIntencion(StrEnum):
     """Que quiere el cliente, segun el interprete (RNF02)."""
 
     PEDIR_TURNO = "pedir_turno"
+    CONFIRMAR_TURNO = "confirmar_turno"
     DESCONOCIDA = "desconocida"
 
 

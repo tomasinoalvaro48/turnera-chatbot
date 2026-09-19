@@ -60,6 +60,12 @@ _DIA_DE_SEMANA = re.compile(r"\b(" + "|".join(DIAS_DE_SEMANA) + r")\b", re.IGNOR
 _HORA = re.compile(r"\b(\d{1,2}):(\d{2})")
 _NOMBRE = re.compile(r"a nombre de (.+)", re.IGNORECASE)
 
+# La confirmacion se reconoce con el mensaje entero: un "si" suelto confirma, un "si" dentro de
+# otra frase no.
+_CONFIRMA = re.compile(
+    r"^\s*(si|sí|dale|confirmo|ok|de acuerdo|listo)\s*[.!]*\s*$", re.IGNORECASE
+)
+
 
 class InterpretadorDeReglas:
     """Implementacion de `InterpretadorDeMensajes` con coincidencias de texto."""
@@ -72,6 +78,10 @@ class InterpretadorDeReglas:
         dia_semana = _dia_de_semana(texto)
         hora = _hora(texto)
         hay_referencia_del_dia = _hay_referencia_del_dia(semana, fecha, dia_y_mes, dia_semana)
+
+        # El bot acaba de preguntar "¿Confirmas el turno...?": un "si" suelto es la respuesta.
+        if conversacion.estado is EstadoConversacion.CONFIRMANDO_TURNO and _CONFIRMA.match(texto):
+            return Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)
 
         # El bot acaba de preguntar "¿Cual es tu nombre y apellido?": lo que sigue es el nombre,
         # salvo que el cliente este corrigiendo el dia o la hora.
