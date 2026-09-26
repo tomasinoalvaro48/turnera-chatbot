@@ -959,3 +959,28 @@ def test_ninguna_candidata_en_la_jornada_ofrece_los_horarios_del_dia():
         conversaciones.conversaciones_guardadas[-1].estado
         is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
     )
+
+
+# TRIANGULATE: bordes que la especificacion no ejemplifica pero RN13 alcanza igual.
+
+
+def test_la_hora_del_borrador_tambien_se_resuelve_contra_la_jornada():
+    """El cliente dijo "el jueves a las 8" y hoy es jueves: al elegir hoy, la hora sigue siendo ambigua."""
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {"hoy": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, semana=ReferenciaDeSemana.HOY)},
+        ahora=HOY_JUEVES,
+        agenda=Agenda(jornadas=(JORNADA_CON_MANANA_Y_TARDE_LARGA,)),
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY_JUEVES,
+            estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_FECHA,
+            borrador=PedidoDeTurno(dia_semana=3, hora=time(8, 0)),
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="hoy")
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿A las 08:00 o a las 20:00?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA
+    assert conversacion.borrador == PedidoDeTurno(fecha=date(2026, 11, 12))

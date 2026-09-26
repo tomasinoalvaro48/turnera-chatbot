@@ -323,8 +323,9 @@ def test_pedir_un_turno_para_un_dia_no_es_consultar_disponibilidad():
     [
         "quiero un turno para el viernes a las 14",
         "quiero un turno para el viernes a las 14hs",
+        "quiero un turno para el viernes las 14",
     ],
-    ids=["hora-pelada", "hora-con-hs"],
+    ids=["hora-pelada", "hora-con-hs", "hora-pelada-sin-la-preposicion"],
 )
 def test_extrae_la_hora_sin_minutos(texto):
     assert interpretar(texto) == Intencion(
@@ -368,4 +369,12 @@ def test_esperando_la_hora_el_mensaje_es_la_hora_elegida():
     respuesta = InterpretadorDeReglas().interpretar("a las 20:00", esperando_elegir_la_hora())
 
     assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, hora=time(20, 0))
+
+
+def test_esperando_la_hora_un_mensaje_sin_hora_sigue_siendo_desconocido():
+    respuesta = InterpretadorDeReglas().interpretar(
+        "¿a cuanto está el café?", esperando_elegir_la_hora()
+    )
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
