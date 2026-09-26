@@ -106,6 +106,25 @@ Consecuencia: una fecha pasada se informa con "Ese día ya pasó" (`dia_ya_pasad
 
 Consecuencia 2: si la fecha pasada además está marcada como no laboral, gana la marca, igual que en RN09: se informa "Ese día no se trabaja".
 
+RN12
+La hora que escribe el cliente se lee en formato de 24 horas y el bot responde siempre en ese formato ("14:00"), nunca con "hs" ni con AM/PM.
+Una hora escrita sin minutos ("14", "14hs") es esa hora en punto.
+
+Consecuencia: "14", "14hs" y "14:00" son la misma hora: el cliente no necesita escribir los minutos ni decir si es de la mañana o de la tarde.
+Ejemplo: "quiero un turno para el viernes a las 14" y "quiero un turno para el viernes a las 14:00" piden el mismo horario.
+
+Consecuencia 2: un número pelado es una hora solo cuando el cliente lo escribe como hora, después de "a las" o "las". Un día se escribe con barra ("25/11") o después del nombre del día ("el viernes 25").
+Ejemplo: en "quiero un turno para el viernes a las 14" el 14 es la hora; en "quiero un turno para el viernes 25" el 25 es el día.
+
+RN13
+Cuando la hora que escribe el cliente está entre 1 y 11, la jornada decide si es de la mañana o de la tarde: se consideran las dos candidatas, el número y ese mismo número más 12, contra las franjas de la jornada.
+
+Consecuencia: si una sola de las dos candidatas cae en las franjas, esa es la hora y el bot avisa cuál eligió ("Las 7 son las 19:00 y no se trabaja a la mañana"), para que el cliente vea la hora con el formato de RN12. Después el flujo sigue con esa hora como si el cliente la hubiera escrito entera.
+
+Consecuencia 2: si las dos candidatas caen en las franjas, el bot no elige: pregunta ("¿A las 08:00 o a las 20:00?") y espera la respuesta antes de seguir.
+
+Consecuencia 3: si ninguna de las dos candidatas cae en las franjas, el bot no adivina la hora: informa los horarios disponibles de ese día, igual que cuando el horario elegido está ocupado (RF13 y RF14).
+
 ## Requerimientos FUNCIONALES:
 
 RF01
