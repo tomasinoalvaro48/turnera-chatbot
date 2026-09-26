@@ -205,7 +205,12 @@ def _hora(texto: str) -> time | None:
     encontrado = _HORA_PELADA.search(texto)
     if encontrado is None:
         return None
-    return time(int(encontrado.group(1)), 0)
+
+    numero = int(encontrado.group(1))
+    if numero > 23:
+        # "a las 24" no es una hora de reloj: se descarta, como una fecha imposible.
+        return None
+    return time(numero, 0)
 
 
 def _nombre(texto: str) -> str | None:
