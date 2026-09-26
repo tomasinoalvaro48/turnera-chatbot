@@ -152,6 +152,20 @@ class InformarTurnos:
                 )
         return None
 
+    def es_de_la_jornada(self, fecha: date, hora: time) -> bool:
+        """RN13: esa hora cae dentro de las franjas de la jornada que atiende ese dia.
+
+        Es lo que necesita la conversacion para decidir si un numero entre 1 y 11 es de la manana o de
+        la tarde: mira la franja, no la disponibilidad, asi que un horario ocupado sigue siendo de la
+        jornada. El limite es semiabierto (RN01): una hora que coincide con el cierre no entra.
+        """
+        agenda = self._agenda_port.obtener_agenda()
+        return any(
+            franja.hora_inicio <= hora < franja.hora_fin
+            for jornada in self._jornadas_de(agenda, fecha)
+            for franja in jornada.franjas
+        )
+
     def _resultados_de(self, agenda: Agenda, fecha: date) -> list[ResultadoDeFecha]:
         marcado = self._dia_marcado(agenda, fecha)
         jornadas = self._jornadas_de(agenda, fecha)
