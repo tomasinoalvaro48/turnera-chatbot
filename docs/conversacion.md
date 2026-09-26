@@ -87,9 +87,11 @@ class Conversacion:
   bot pregunta "¿Cuál es tu nombre y apellido?", la fecha y la hora ya elegidas están en el
   borrador.
 - **Estados**: `esperando_intencion`, `esperando_fecha_hora`, `esperando_desambiguacion_de_fecha`,
-  `esperando_confirmacion_horario`, `esperando_nombre`, `confirmando_turno`,
-  `confirmando_cancelacion`, `eligiendo_turno_a_cancelar`. La lista crece con cada `.feature` que
-  fije un paso nuevo.
+  `esperando_desambiguacion_de_hora`, `esperando_confirmacion_horario`, `esperando_eleccion_de_turno`,
+  `esperando_nombre`, `confirmando_turno`, `confirmando_cancelacion`, `eligiendo_turno_a_cancelar`.
+  La lista crece con cada `.feature` que fije un paso nuevo: `esperando_desambiguacion_de_hora` (RN13) y
+  `esperando_eleccion_de_turno` ya están en la entidad porque `interpretar-horas` y
+  `consultar-por-varios-turnos` los nombran, aunque sus casos de uso todavía no los usen.
 - **Los casos de uso de conversación componen, no reimplementan.** `PedirTurno` llama a
   `InformarTurnos` para armar la lista de horarios; `ConfirmarTurno` llama a `RegistrarTurno`, que
   es quien vuelve a validar solapamiento, día no laboral y RN03. Por eso un horario que se ocupó
