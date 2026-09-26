@@ -1,6 +1,6 @@
 # Handoff
 
-Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-guide.md, /docs/docs-flow.md, /docs/env-var.md y /docs/testing-strategy.md. Lee el archivo `pyproject.toml`.
+Antes de hacer nada, utiliza tu herramienta de lectura para leer y asimilar archivos de contexto: /docs/architecture.md, /docs/git-guide.md, /docs/docs-flow.md, /docs/env-var.md, chatwoot.md, conversacion.md y /docs/testing-strategy.md. Lee el archivo `pyproject.toml`.
 
 Lee también el repo hermano `../chatwoot-selfhost` (`README.md`, `STEPS.md`, `compose.yaml`): es la instancia self-hosted de Chatwoot con la que habla el backend. El contrato de esa comunicación, en cambio, vive acá: `docs/chatwoot.md`.
 
