@@ -378,3 +378,11 @@ def test_esperando_la_hora_un_mensaje_sin_hora_sigue_siendo_desconocido():
 
     assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
 
+
+def test_una_hora_imposible_se_ignora_y_el_pedido_queda_sin_hora():
+    """"a las 24" no es una hora de reloj: se descarta, igual que una fecha imposible."""
+    assert interpretar("quiero un turno para el viernes a las 24") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+    )
+
