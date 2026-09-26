@@ -310,3 +310,79 @@ def test_la_consulta_puede_traer_mas_de_una_fecha():
 def test_pedir_un_turno_para_un_dia_no_es_consultar_disponibilidad():
     assert interpretar("quiero un turno para el 13/11/2026").tipo is TipoDeIntencion.PEDIR_TURNO
 
+
+# Escenario: el cliente escribe la hora sin minutos ni ambiguedad, con o sin "hs"
+# (interpretar-horas.feature).
+#
+# RN12: la hora se lee en formato de 24 horas, una hora sin minutos es esa hora en punto, y un numero
+# pelado es una hora solo cuando el cliente lo escribe como hora.
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "quiero un turno para el viernes a las 14",
+        "quiero un turno para el viernes a las 14hs",
+        "quiero un turno para el viernes las 14",
+    ],
+    ids=["hora-pelada", "hora-con-hs", "hora-pelada-sin-la-preposicion"],
+)
+def test_extrae_la_hora_sin_minutos(texto):
+    assert interpretar(texto) == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+        hora=time(14, 0),
+    )
+
+
+def test_el_numero_del_dia_no_se_lee_como_hora():
+    """RN12: en "quiero un turno para el viernes 25" el 25 es el dia, no una hora."""
+    assert interpretar("quiero un turno para el viernes 25") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+    )
+
+
+def test_la_fecha_con_barra_conserva_su_dia_y_su_hora():
+    """RN12: el dia de una fecha con barra no se lee como hora, y la hora si."""
+    assert interpretar("quiero un turno para el 25/11/2026 a las 14") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        fecha=date(2026, 11, 25),
+        hora=time(14, 0),
+    )
+
+
+# Escenario: el cliente desambigua la hora (interpretar-horas.feature).
+
+
+def esperando_elegir_la_hora():
+    """El paso que sigue a la pregunta "¿A las 08:00 o a las 20:00?"."""
+    return Conversacion(
+        conversacion_id=7,
+        actualizado_en=a_las(12, 0, dia=9),
+        estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA,
+        borrador=PedidoDeTurno(fecha=date(2026, 11, 13)),
+    )
+
+
+def test_esperando_la_hora_el_mensaje_es_la_hora_elegida():
+    respuesta = InterpretadorDeReglas().interpretar("a las 20:00", esperando_elegir_la_hora())
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, hora=time(20, 0))
+
+
+def test_esperando_la_hora_un_mensaje_sin_hora_sigue_siendo_desconocido():
+    respuesta = InterpretadorDeReglas().interpretar(
+        "¿a cuanto está el café?", esperando_elegir_la_hora()
+    )
+
+    assert respuesta == Intencion(tipo=TipoDeIntencion.DESCONOCIDA)
+
+
+def test_una_hora_imposible_se_ignora_y_el_pedido_queda_sin_hora():
+    """"a las 24" no es una hora de reloj: se descarta, igual que una fecha imposible."""
+    assert interpretar("quiero un turno para el viernes a las 24") == Intencion(
+        tipo=TipoDeIntencion.PEDIR_TURNO,
+        dia_semana=4,
+    )
+

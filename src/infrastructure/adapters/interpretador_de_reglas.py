@@ -58,6 +58,9 @@ _DIA_DE_SEMANA = re.compile(r"\b(" + "|".join(DIAS_DE_SEMANA) + r")\b", re.IGNOR
 # Sin \b al final: el cliente escribe "18:00hs", y ahi no hay frontera de palabra despues de los
 # minutos.
 _HORA = re.compile(r"\b(\d{1,2}):(\d{2})")
+# Una hora sin minutos existe solo como respuesta a "las": "a las 14", "a las 14hs" (RN12). Sin ese
+# marcador, un numero pelado es un dia ("el viernes 25", "25/11") y no una hora.
+_HORA_PELADA = re.compile(r"\b(?:a )?las\s+(\d{1,2})(?!\d)", re.IGNORECASE)
 _NOMBRE = re.compile(r"a nombre de (.+)", re.IGNORECASE)
 
 # La confirmacion se reconoce con el mensaje entero: un "si" suelto confirma, un "si" dentro de
@@ -89,6 +92,13 @@ class InterpretadorDeReglas:
         # El bot acaba de preguntar "¿Confirmas el turno...?": un "si" suelto es la respuesta.
         if conversacion.estado is EstadoConversacion.CONFIRMANDO_TURNO and _CONFIRMA.match(texto):
             return Intencion(tipo=TipoDeIntencion.CONFIRMAR_TURNO)
+
+        # El bot acaba de preguntar "¿A las 08:00 o a las 20:00?": la respuesta es la hora elegida.
+        if (
+            conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA
+            and hora is not None
+        ):
+            return Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, hora=hora)
 
         # El cliente saluda: si ademas pide un turno, gana el pedido (el saludo no pide nada).
         if _SALUDO.search(texto) and not _PIDE_TURNO.search(texto):
@@ -187,11 +197,20 @@ def _semana(texto: str) -> ReferenciaDeSemana | None:
 
 
 def _hora(texto: str) -> time | None:
-    """Hora de reloj ("a las 15:30")."""
+    """Hora de reloj ("a las 15:30") o hora en punto ("a las 14", "a las 14hs"), nunca un dia."""
     encontrado = _HORA.search(texto)
+    if encontrado is not None:
+        return time(int(encontrado.group(1)), int(encontrado.group(2)))
+
+    encontrado = _HORA_PELADA.search(texto)
     if encontrado is None:
         return None
-    return time(int(encontrado.group(1)), int(encontrado.group(2)))
+
+    numero = int(encontrado.group(1))
+    if numero > 23:
+        # "a las 24" no es una hora de reloj: se descarta, como una fecha imposible.
+        return None
+    return time(numero, 0)
 
 
 def _nombre(texto: str) -> str | None:

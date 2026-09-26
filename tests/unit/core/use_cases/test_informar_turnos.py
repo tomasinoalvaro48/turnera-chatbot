@@ -441,3 +441,41 @@ def test_turno_elegido_de_un_horario_que_no_existe_en_la_jornada_es_none():
     )
 
     assert resultado is None
+
+
+# RN13: la jornada decide si una hora entre 1 y 11 es de la manana o de la tarde
+# (interpretar-horas.feature).
+
+
+def test_una_hora_dentro_de_las_franjas_es_de_la_jornada():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+
+    assert InformarTurnos(agenda_port, FakeCalendarPort([]), un_reloj()).es_de_la_jornada(
+        date(2026, 11, 13), time(19, 0)
+    )
+
+
+def test_una_hora_antes_de_la_jornada_no_es_de_la_jornada():
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+
+    assert not InformarTurnos(agenda_port, FakeCalendarPort([]), un_reloj()).es_de_la_jornada(
+        date(2026, 11, 13), time(7, 0)
+    )
+
+
+def test_una_hora_en_el_cierre_de_la_franja_no_es_de_la_jornada():
+    """RN01: la franja es semiabierta, asi que las 20:00 son el cierre y no una hora de la jornada."""
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+
+    assert not InformarTurnos(agenda_port, FakeCalendarPort([]), un_reloj()).es_de_la_jornada(
+        date(2026, 11, 13), time(20, 0)
+    )
+
+
+def test_una_hora_de_un_dia_sin_jornada_no_es_de_la_jornada():
+    """El 15/11/2026 es domingo y la jornada atiende de lunes a sabado."""
+    agenda_port = FakeAgendaPort(Agenda(jornadas=(una_jornada(),)))
+
+    assert not InformarTurnos(agenda_port, FakeCalendarPort([]), un_reloj()).es_de_la_jornada(
+        date(2026, 11, 15), time(15, 0)
+    )

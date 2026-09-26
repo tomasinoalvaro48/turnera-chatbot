@@ -132,7 +132,7 @@ class PedirTurno:
 
         hora = intencion.hora or _hora_del_borrador(conversacion)
         if hora is not None:
-            self._elegir_la_hora(conversacion, fecha, hora, intencion.nombre, ahora)
+            self._resolver_la_hora(conversacion, fecha, hora, intencion.nombre, ahora)
             return
 
         self._informar_la_fecha(conversacion, fecha, ahora)
@@ -275,6 +275,61 @@ class PedirTurno:
             borrador=PedidoDeTurno(fecha=fecha, hora=hora, nombre=nombre),
         )
 
+    def _resolver_la_hora(
+        self,
+        conversacion: Conversacion,
+        fecha: date,
+        hora: time,
+        nombre: str | None,
+        ahora: datetime,
+    ) -> None:
+        """RN13: la jornada decide si el numero que escribio el cliente es de la manana o de la tarde.
+
+        Si una sola de las dos candidatas cae en las franjas, esa es la hora y el bot avisa cual
+        eligio; si caen las dos, pregunta; si no cae ninguna, ofrece los horarios del dia. Un horario
+        ocupado no cambia la resolucion: la candidata sigue siendo de la jornada y `_elegir_la_hora`
+        avisa despues que ese horario no esta libre (RF13 y RF14).
+        """
+        candidatas = self._candidatas_en_la_jornada(fecha, hora)
+
+        if len(candidatas) == 2:
+            # El bot no elige por el cliente: pregunta, y guarda la fecha para la respuesta.
+            self._avanzar(
+                conversacion,
+                [_pregunta_de_la_hora(candidatas)],
+                EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA,
+                ahora,
+                borrador=PedidoDeTurno(fecha=fecha),
+            )
+            return
+
+        if not candidatas:
+            self._informar_la_fecha(conversacion, fecha, ahora)
+            return
+
+        elegida = candidatas[0]
+        if _es_un_numero_ambiguo(hora):
+            # El numero podia ser de la manana o de la tarde: el bot avisa cual de las dos tomo,
+            # aunque la jornada haya resuelto la misma hora que el cliente escribio.
+            self._mensajeria.enviar_mensaje(
+                conversacion.conversacion_id, _aviso_de_la_hora(hora, elegida)
+            )
+        self._elegir_la_hora(conversacion, fecha, elegida, nombre, ahora)
+
+    def _candidatas_en_la_jornada(self, fecha: date, hora: time) -> tuple[time, ...]:
+        """Las horas que el cliente pudo haber querido decir con ese numero (RN13).
+
+        Fuera de 1 a 11 no hay ambiguedad: la hora es la que escribio. Dentro del rango, las
+        candidatas son el numero y el numero mas doce, y quedan solo las que caen en la jornada.
+        """
+        if not _es_un_numero_ambiguo(hora):
+            return (hora,)
+        return tuple(
+            candidata
+            for candidata in (hora, _la_de_la_tarde(hora))
+            if self._informar_turnos.es_de_la_jornada(fecha, candidata)
+        )
+
     def _fecha_de(self, intencion: Intencion, hoy: date, conversacion: Conversacion) -> date | None:
         """Resuelve la referencia del cliente: el anio y el dia salen del reloj del negocio."""
         if intencion.fecha is not None:
@@ -351,3 +406,29 @@ def _confirmacion(fecha: date, hora: time, nombre: str) -> str:
         f"Está disponible. ¿Confirmás el turno del {dia_con_fecha(fecha)} "
         f"a las {hora:%H:%M} a nombre de {nombre}?"
     )
+
+
+def _es_un_numero_ambiguo(hora: time) -> bool:
+    """RN13: un numero entre 1 y 11 puede ser de la manana o de la tarde."""
+    return 1 <= hora.hour <= 11
+
+
+def _la_de_la_tarde(hora: time) -> time:
+    """La otra candidata de un numero entre 1 y 11: la misma hora, doce horas despues."""
+    return time(hora.hour + 12, hora.minute)
+
+
+def _pregunta_de_la_hora(candidatas: tuple[time, ...]) -> str:
+    """La pregunta de RN13: el bot no elige por el cliente, le pregunta cual de las dos quiso."""
+    primera, segunda = candidatas
+    return f"¿A las {primera:%H:%M} o a las {segunda:%H:%M}?"
+
+
+def _aviso_de_la_hora(escrita: time, elegida: time) -> str:
+    """RN13: avisa cual de las dos candidatas se tomo, nombrando el turno que no se trabaja.
+
+    El numero se nombra como lo escribio el cliente ("Las 7") y la hora elegida va en formato de 24
+    horas (RN12).
+    """
+    no_se_trabaja = "mañana" if elegida.hour >= 12 else "tarde"
+    return f"Las {escrita.hour} son las {elegida:%H:%M} y no se trabaja a la {no_se_trabaja}"
