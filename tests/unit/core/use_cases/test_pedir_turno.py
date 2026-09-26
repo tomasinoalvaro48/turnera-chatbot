@@ -778,3 +778,184 @@ def test_una_confirmacion_sin_horario_en_el_contexto_vuelve_a_preguntar():
         conversaciones.conversaciones_guardadas[-1].estado
         is EstadoConversacion.ESPERANDO_FECHA_HORA
     )
+
+
+# Escenarios de la hora entre 1 y 11 (/features/conversacion/interpretar-horas.feature).
+#
+# RN13: el numero que escribio el cliente puede ser de la manana o de la tarde, y la jornada decide.
+# Si una sola de las dos candidatas cae en las franjas, esa es la hora y el bot avisa cual eligio; si
+# caen las dos, pregunta; si no cae ninguna, ofrece los horarios del dia.
+
+JORNADA_SOLO_DE_LA_TARDE = una_jornada(
+    franjas=(((14, 0), (20, 0)),), duracion_turno=30, dias_habiles=(0, 1, 2, 3, 4, 5)
+)
+JORNADA_SOLO_DE_LA_MANANA = una_jornada(
+    franjas=(((8, 0), (12, 0)),), duracion_turno=30, dias_habiles=(0, 1, 2, 3, 4, 5)
+)
+JORNADA_CON_MANANA_Y_TARDE = una_jornada(
+    franjas=(((8, 0), (12, 0)), ((14, 0), (20, 0))),
+    duracion_turno=30,
+    dias_habiles=(0, 1, 2, 3, 4, 5),
+)
+JORNADA_CON_MANANA_Y_TARDE_LARGA = una_jornada(
+    franjas=(((8, 0), (12, 0)), ((16, 0), (21, 0))),
+    duracion_turno=30,
+    dias_habiles=(0, 1, 2, 3, 4, 5),
+)
+
+EL_VIERNES_13 = date(2026, 11, 13)
+
+
+# Escenario: el cliente escribe la hora sin minutos y sin ambiguedad.
+
+
+def test_una_hora_que_no_es_ambigua_pasa_a_preguntar_el_nombre():
+    """Las 14:00 no se confunden con ninguna otra hora: el bot sigue el flujo normal."""
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes a las 14": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4, hora=time(14, 0)
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_CON_MANANA_Y_TARDE,)),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el viernes a las 14"
+    )
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿Cuál es tu nombre y apellido?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+    assert conversacion.borrador == PedidoDeTurno(fecha=EL_VIERNES_13, hora=time(14, 0))
+
+
+# Escenario: el cliente escribe una hora entre 1 y 11 y la jornada es solo de la tarde.
+
+
+def test_una_sola_candidata_en_la_jornada_avisa_cual_es_la_hora():
+    """Las 7 son las 19:00: la manana no es parte de la jornada, asi que el bot avisa cual eligio."""
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes a las 7": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4, hora=time(7, 0)
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_SOLO_DE_LA_TARDE,)),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el viernes a las 7"
+    )
+
+    assert mensajeria.mensajes == [
+        (CONVERSACION, "Las 7 son las 19:00 y no se trabaja a la mañana"),
+        (CONVERSACION, "¿Cuál es tu nombre y apellido?"),
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+    assert conversacion.borrador == PedidoDeTurno(fecha=EL_VIERNES_13, hora=time(19, 0))
+
+
+# Escenario: el cliente escribe una hora entre 1 y 11 y la jornada es solo de la manana.
+
+
+def test_una_sola_candidata_de_la_manana_avisa_que_la_tarde_no_se_trabaja():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes a las 8": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4, hora=time(8, 0)
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_SOLO_DE_LA_MANANA,)),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el viernes a las 8"
+    )
+
+    assert mensajeria.mensajes == [
+        (CONVERSACION, "Las 8 son las 08:00 y no se trabaja a la tarde"),
+        (CONVERSACION, "¿Cuál es tu nombre y apellido?"),
+    ]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+    assert conversacion.borrador == PedidoDeTurno(fecha=EL_VIERNES_13, hora=time(8, 0))
+
+
+# Escenario: el cliente escribe una hora entre 1 y 11 y la jornada cubre manana y tarde.
+
+
+def test_las_dos_candidatas_en_la_jornada_preguntan_cual():
+    """Las 8 pueden ser las 08:00 o las 20:00: el bot no elige, pregunta."""
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes a las 8": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4, hora=time(8, 0)
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_CON_MANANA_Y_TARDE_LARGA,)),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el viernes a las 8"
+    )
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿A las 08:00 o a las 20:00?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA
+    assert conversacion.borrador == PedidoDeTurno(fecha=EL_VIERNES_13)
+
+
+# Escenario: el cliente desambigua la hora.
+
+
+def test_el_cliente_que_desambigua_la_hora_pasa_a_preguntar_el_nombre():
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {"a las 20:00": Intencion(tipo=TipoDeIntencion.PEDIR_TURNO, hora=time(20, 0))},
+        agenda=Agenda(jornadas=(JORNADA_CON_MANANA_Y_TARDE_LARGA,)),
+        conversacion=Conversacion(
+            conversacion_id=CONVERSACION,
+            actualizado_en=HOY,
+            estado=EstadoConversacion.ESPERANDO_DESAMBIGUACION_DE_HORA,
+            borrador=PedidoDeTurno(fecha=EL_VIERNES_13),
+        ),
+    )
+
+    pedir_turno.ejecutar(conversacion_id=CONVERSACION, texto="a las 20:00")
+
+    assert mensajeria.mensajes == [(CONVERSACION, "¿Cuál es tu nombre y apellido?")]
+    conversacion = conversaciones.conversaciones_guardadas[-1]
+    assert conversacion.estado is EstadoConversacion.ESPERANDO_NOMBRE
+    assert conversacion.borrador == PedidoDeTurno(fecha=EL_VIERNES_13, hora=time(20, 0))
+
+
+# Escenario: el cliente escribe una hora entre 1 y 11 y ninguna de las dos cae en la jornada.
+
+
+def test_ninguna_candidata_en_la_jornada_ofrece_los_horarios_del_dia():
+    """Las 3 no son ni las 03:00 ni las 15:00 de esa jornada: se le ofrecen los horarios del dia."""
+    pedir_turno, conversaciones, mensajeria = un_pedidor(
+        {
+            "quiero un turno para el viernes a las 3": Intencion(
+                tipo=TipoDeIntencion.PEDIR_TURNO, dia_semana=4, hora=time(3, 0)
+            )
+        },
+        agenda=Agenda(jornadas=(JORNADA_SOLO_DE_LA_MANANA,)),
+    )
+
+    pedir_turno.ejecutar(
+        conversacion_id=CONVERSACION, texto="quiero un turno para el viernes a las 3"
+    )
+
+    assert mensajeria.mensajes == [
+        (
+            CONVERSACION,
+            "Horarios disponibles para el viernes 13/11/2026:\n"
+            "08:00 - 08:30 - 09:00 - 09:30 - 10:00 - 10:30 - 11:00 - 11:30",
+        )
+    ]
+    assert (
+        conversaciones.conversaciones_guardadas[-1].estado
+        is EstadoConversacion.ESPERANDO_CONFIRMACION_HORARIO
+    )
