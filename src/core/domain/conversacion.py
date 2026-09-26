@@ -21,9 +21,13 @@ class EstadoConversacion(StrEnum):
     ESPERANDO_INTENCION = "esperando_intencion"
     ESPERANDO_FECHA_HORA = "esperando_fecha_hora"
     ESPERANDO_DESAMBIGUACION_DE_FECHA = "esperando_desambiguacion_de_fecha"
+    ESPERANDO_DESAMBIGUACION_DE_HORA = "esperando_desambiguacion_de_hora"
     ESPERANDO_CONFIRMACION_HORARIO = "esperando_confirmacion_horario"
+    ESPERANDO_ELECCION_DE_TURNO = "esperando_eleccion_de_turno"
     ESPERANDO_NOMBRE = "esperando_nombre"
     CONFIRMANDO_TURNO = "confirmando_turno"
+    CONFIRMANDO_CANCELACION = "confirmando_cancelacion"
+    ELIGIENDO_TURNO_A_CANCELAR = "eligiendo_turno_a_cancelar"
 
 
 class TipoDeIntencion(StrEnum):
