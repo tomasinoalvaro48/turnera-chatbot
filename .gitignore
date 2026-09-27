@@ -9,3 +9,5 @@ __pycache__/
 venv/
 
 context.txt
+
+docs/prompt.md
