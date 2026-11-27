@@ -1,8 +1,8 @@
 """Entidad de dominio JornadaLaboral.
 
 Configuracion del Dueno: 1..n franjas horarias, la duracion de cada turno y los
-dias habiles (diccionario de datos de docs/requirements.md). Python puro, sin
-puertos, sin adapters y sin persistencia (docs/architecture.md, reglas 5 y 6).
+dias habiles (docs/negocio/diccionario.md). Python puro, sin
+puertos, sin adapters y sin persistencia (docs/desarrollo/arquitectura.md, reglas 5 y 6).
 """
 
 from dataclasses import dataclass

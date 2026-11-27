@@ -4,7 +4,7 @@ Derivados de los escenarios GIVEN-WHEN-THEN de /features/conversacion/pedir-turn
 primera rebanada cubre la entrada del flujo: el cliente pide un turno y todavia no eligio un
 horario.
 
-El interprete del texto es un puerto (docs/conversacion.md): aca se inyecta un doble, asi que estos
+El interprete del texto es un puerto (docs/implementacion/conversacion.md): aca se inyecta un doble, asi que estos
 tests prueban la maquina de estados y no el parseo. El interprete real tiene sus propios tests.
 
 Los mensajes de la especificacion se afirman como literales propios de este archivo, no importados

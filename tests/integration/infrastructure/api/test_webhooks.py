@@ -1,10 +1,10 @@
 """Tests de integracion del webhook de Chatwoot (RNF01).
 
-Fase 2 de docs/testing-strategy.md: se mockea el colaborador que procesa el mensaje y solo
+Fase 2 de docs/desarrollo/testing.md: se mockea el colaborador que procesa el mensaje y solo
 se prueba el transporte: verificacion de la firma, mapeo del payload y codigos de respuesta.
 Estos tests no evaluan logica de negocio: la conversacion (RNF02, RNF03) llega en S4b.
 
-La firma sigue el contrato de docs/chatwoot.md: HMAC-SHA256 de "<marca>.<cuerpo_crudo>" con el
+La firma sigue el contrato de docs/implementacion/chatwoot.md: HMAC-SHA256 de "<marca>.<cuerpo_crudo>" con el
 secret del Agent Bot, en las cabeceras X-Chatwoot-Timestamp y X-Chatwoot-Signature.
 """
 
@@ -44,7 +44,7 @@ def un_cliente(secreto: str = SECRETO) -> tuple[TestClient, ProcesadorFalso]:
 
 
 def firmar(cuerpo: bytes, marca: int, secreto: str = SECRETO) -> str:
-    """Firma un cuerpo crudo como lo hace Chatwoot (docs/chatwoot.md)."""
+    """Firma un cuerpo crudo como lo hace Chatwoot (docs/implementacion/chatwoot.md)."""
     mensaje = f"{marca}".encode("utf-8") + b"." + cuerpo
     hexdigest = hmac.new(secreto.encode("utf-8"), mensaje, hashlib.sha256).hexdigest()
     return f"sha256={hexdigest}"

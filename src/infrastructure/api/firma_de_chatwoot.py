@@ -6,8 +6,8 @@ el string "<marca>.<cuerpo_crudo>" con HMAC-SHA256 usando su secret, y lo manda 
     X-Chatwoot-Timestamp: <epoch en segundos>
     X-Chatwoot-Signature: sha256=<hex>
 
-Es infraestructura: no es dominio y el Core no lo conoce (docs/architecture.md). El contrato
-completo esta en docs/chatwoot.md.
+Es infraestructura: no es dominio y el Core no lo conoce (docs/desarrollo/arquitectura.md). El contrato
+completo esta en docs/implementacion/chatwoot.md.
 """
 
 import hashlib

@@ -6,7 +6,7 @@ Derivados de los escenarios GIVEN-WHEN-THEN de
 El caso de uso se prueba con un fake del AgendaPort: el dia no laboral es
 configuracion del negocio y vive fuera del Core (Google Sheets, RNF10). No se le
 inyecta ClockPort a proposito: RN04 dice que una fecha pasada es valida, asi que
-este caso de uso no tiene como saber que dia es hoy (docs/requirements.md).
+este caso de uso no tiene como saber que dia es hoy (RN04 de docs/negocio/reglas-de-negocio.md).
 
 Los mensajes de la especificacion se afirman como literales propios de este archivo,
 no importados del Core: si importara las constantes de produccion, el test

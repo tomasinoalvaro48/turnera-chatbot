@@ -1,7 +1,7 @@
 # Configuracion del proyecto (PEP 621).
 #
 # Este repo NO se instala como paquete: el Core se importa desde src/ y pytest
-# resuelve esa ruta con `pythonpath` (ver docs/architecture.md). Instalar
+# resuelve esa ruta con `pythonpath` (ver docs/desarrollo/arquitectura.md). Instalar
 # `core` e `infrastructure` en site-packages expondria nombres genericos y
 # podria chocar con otras librerias del entorno.
 #
@@ -16,9 +16,9 @@ description = "Turnos por WhatsApp: arquitectura hexagonal, TDD y SBE"
 requires-python = ">=3.11"
 dependencies = [
     # En Windows no hay base IANA del sistema y zoneinfo la necesita para
-    # resolver America/Argentina/Buenos_Aires (docs/requirements.md).
+    # resolver America/Argentina/Buenos_Aires (docs/negocio/requerimientos.md).
     "tzdata==2026.3",
-    # API, composition root y lectura del .env (docs/infraestructura.md, rebanada S1).
+    # API, composition root y lectura del .env (docs/implementacion/infraestructura.md, rebanada S1).
     "fastapi==0.141.1",
     "uvicorn==0.53.0",
     "pydantic==2.13.5",

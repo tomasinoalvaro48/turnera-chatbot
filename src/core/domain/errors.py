@@ -1,7 +1,7 @@
 """Excepciones propias del dominio.
 
 El Core no deja escapar errores de librerias externas: los adapters traducen sus
-fallas a estas excepciones (docs/architecture.md, regla 11).
+fallas a estas excepciones (docs/desarrollo/arquitectura.md, regla 11).
 """
 
 

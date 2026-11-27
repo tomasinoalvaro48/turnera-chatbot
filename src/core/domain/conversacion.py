@@ -1,10 +1,10 @@
 """Entidades de dominio de la conversacion.
 
 El estado de la charla (RNF03) y lo que el interprete extrae del mensaje del cliente (RNF02).
-Python puro: sin puertos, sin reloj y sin persistencia (docs/architecture.md, reglas 5, 6 y 12).
+Python puro: sin puertos, sin reloj y sin persistencia (docs/desarrollo/arquitectura.md, reglas 5, 6 y 12).
 
 El estado vive detras de un ConversacionPort, el interprete detras de un InterpretadorDeMensajes y
-la validacion es del Core: el interprete propone, el dominio decide (docs/conversacion.md).
+la validacion es del Core: el interprete propone, el dominio decide (docs/implementacion/conversacion.md).
 """
 
 from dataclasses import dataclass
@@ -58,7 +58,7 @@ class Intencion:
     `fecha` viene completa porque el cliente escribio el anio ("13/11/2026"). `dia_y_mes` ("10 de
     octubre"), `dia_semana` ("el viernes") y `semana` ("hoy", "el que viene") son referencias
     relativas: las resuelve el Core con el ClockPort, porque son las que dependen de que dia es hoy
-    (docs/conversacion.md).
+    (docs/implementacion/conversacion.md).
     """
 
     tipo: TipoDeIntencion = TipoDeIntencion.DESCONOCIDA

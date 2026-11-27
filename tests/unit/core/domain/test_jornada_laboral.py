@@ -1,12 +1,11 @@
 """Tests unitarios de la entidad de dominio JornadaLaboral.
 
 Derivados de los escenarios GIVEN-WHEN-THEN de
-/features/registrar-jornada-laboral.feature y del diccionario de datos de
-docs/requirements.md (jornada_laboral = 1{n franja_horaria} + duracion_turno +
+/features/registrar-jornada-laboral.feature y del docs/negocio/diccionario.md (jornada_laboral = 1{n franja_horaria} + duracion_turno +
 dias_habiles).
 
 La jornada es la configuracion del Dueno, no un turno: dominio puro, sin puertos,
-sin adapters, sin Google Sheets y sin serializacion (docs/architecture.md, reglas
+sin adapters, sin Google Sheets y sin serializacion (docs/desarrollo/arquitectura.md, reglas
 5 y 6).
 """
 

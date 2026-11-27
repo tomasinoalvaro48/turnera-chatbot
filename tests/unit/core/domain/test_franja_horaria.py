@@ -5,7 +5,7 @@ Derivados de los escenarios GIVEN-WHEN-THEN de
 
 Una franja es una hora de inicio y una de fin dentro de la jornada del Dueno:
 horas de reloj, sin fecha ni zona horaria. La fecha y la zona son propias de un
-turno, no de la configuracion del negocio (docs/architecture.md, regla 5).
+turno, no de la configuracion del negocio (docs/desarrollo/arquitectura.md, regla 5).
 """
 
 import pytest

@@ -3,7 +3,7 @@
 Primer adapter del `InterpretadorDeMensajes`: reconoce el vocabulario de los `.feature` con
 coincidencias de texto y devuelve la intencion candidata. Es determinista, no cuesta ni agrega
 latencia, y no infiere fechas: las referencias relativas ("el viernes", "10 de octubre") viajan
-como expresiones y las resuelve el Core con el ClockPort (docs/conversacion.md).
+como expresiones y las resuelve el Core con el ClockPort (docs/implementacion/conversacion.md).
 
 El adapter del LLM entra mas adelante, detras del mismo puerto, como respaldo de lo que estas reglas
 no matcheen. El vocabulario crece con cada `.feature`: hoy cubre solo pedir un turno.

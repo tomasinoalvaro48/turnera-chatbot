@@ -1,7 +1,7 @@
 """Tests unitarios del interprete de reglas.
 
 Traduccion texto -> intencion (RNF02) sin puertos y sin red: es una funcion pura del texto y del
-contexto (docs/conversacion.md). Las frases son las de
+contexto (docs/implementacion/conversacion.md). Las frases son las de
 /features/conversacion/pedir-turno.feature; el vocabulario del resto de las features llega con su
 propia rebanada.
 
@@ -136,7 +136,7 @@ def test_extrae_el_nombre_del_cliente():
     )
 
 
-# docs/conversacion.md usa esta frase como ejemplo de referencia relativa: el dia y la hora se
+# docs/implementacion/conversacion.md usa esta frase como ejemplo de referencia relativa: el dia y la hora se
 # extraen como expresiones y el Core los resuelve.
 
 

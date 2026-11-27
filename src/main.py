@@ -1,6 +1,6 @@
 """Composition root: el unico modulo que lee configuracion y arma el sistema.
 
-Reglas 8 y 12 de docs/architecture.md, y docs/infraestructura.md: aca se cargan las
+Reglas 8 y 12 de docs/desarrollo/arquitectura.md, y docs/implementacion/infraestructura.md: aca se cargan las
 variables del `.env` y se resuelven las dependencias concretas. Ni el Core ni los
 adapters leen el ambiente: reciben lo que necesitan ya construido.
 
@@ -13,12 +13,12 @@ La mensajeria sale de las variables de Chatwoot. Si falta alguna, la app arranca
 `MensajeriaSinConfigurar`: el desarrollo local no depende del token.
 
 El contexto de las conversaciones vive en memoria hasta que se decida el adapter definitivo
-(docs/conversacion.md), igual que la Agenda y el calendario. La Agenda arranca ademas con la semilla
+(docs/implementacion/conversacion.md), igual que la Agenda y el calendario. La Agenda arranca ademas con la semilla
 `AGENDA_DE_DESARROLLO`: es un harcode temporal para poder probar el bot sin credenciales de Google.
 
 Los logs de consola se configuran aca y en ningun otro modulo (`configurar_logs`): sirven para ver
 contra la instancia de `chatwoot-selfhost` si el webhook entra, si la firma valida y si la respuesta
-sale (docs/infraestructura.md). El nivel se toma de `LOG_LEVEL`.
+sale (docs/implementacion/infraestructura.md). El nivel se toma de `LOG_LEVEL`.
 """
 
 import logging
@@ -136,7 +136,7 @@ class MensajeriaSinConfigurar:
 
 
 def construir_mensajeria() -> MessagingPort:
-    """Arma el adapter de Chatwoot con las variables del ambiente (docs/infraestructura.md)."""
+    """Arma el adapter de Chatwoot con las variables del ambiente (docs/implementacion/infraestructura.md)."""
     base_url = os.environ.get("CHATWOOT_BASE_URL", "")
     cuenta = os.environ.get("CHATWOOT_ACCOUNT_ID", "")
     token = os.environ.get("CHATWOOT_API_TOKEN", "")

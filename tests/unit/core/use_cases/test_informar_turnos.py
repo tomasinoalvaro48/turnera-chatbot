@@ -5,7 +5,7 @@ Derivados de los escenarios GIVEN-WHEN-THEN de /features/informar-turnos.feature
 La disponibilidad se calcula a partir de la jornada (franjas, duracion_turno,
 dias_habiles) y de los turnos ya ocupados: la jornada sale del AgendaPort y los
 turnos del CalendarPort, asi que el caso de uso se prueba con dobles en memoria
-(docs/testing-strategy.md, Fase 1).
+(docs/desarrollo/testing.md, Fase 1).
 
 Los mensajes de la especificacion se afirman como literales propios de este archivo,
 no importados del Core: si importaramos las constantes de produccion, el test

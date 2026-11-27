@@ -2,7 +2,7 @@
 
 El Core nunca lee el reloj del sistema: eso lo haria no determinista y no
 testeable. Pide la hora actual por este puerto y en los tests se inyecta un
-reloj fijo (docs/testing-strategy.md, Fase 1).
+reloj fijo (docs/desarrollo/testing.md, Fase 1).
 """
 
 from datetime import datetime

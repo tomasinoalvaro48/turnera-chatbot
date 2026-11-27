@@ -1,6 +1,6 @@
 """DTOs de la API.
 
-No son entidades del dominio (regla 9 de docs/architecture.md): `PayloadDeChatwoot` es
+No son entidades del dominio (regla 9 de docs/desarrollo/arquitectura.md): `PayloadDeChatwoot` es
 el schema externo y `MensajeEntrante` es lo que el transporte le entrega a la logica de
 conversacion. El mapeo es explicito para que un cambio de Chatwoot no toque el Core.
 

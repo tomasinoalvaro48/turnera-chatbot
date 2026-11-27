@@ -2,7 +2,7 @@
 
 Es un valor del dominio: dos horas de reloj (inicio y fin) sin fecha ni zona
 horaria. La fecha y la zona son propias de un turno, no de la configuracion del
-negocio (docs/requirements.md, diccionario de datos).
+negocio (docs/negocio/diccionario.md).
 
 Se trata como intervalo semiabierto `[hora_inicio, hora_fin)`, igual que los turnos
 (RN01): una franja que termina justo cuando otra empieza no se superpone.

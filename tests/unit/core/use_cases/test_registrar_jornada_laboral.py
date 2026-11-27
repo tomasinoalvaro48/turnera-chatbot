@@ -5,8 +5,8 @@ Derivados de los escenarios GIVEN-WHEN-THEN de
 
 El caso de uso se prueba con un fake del AgendaPort: la jornada es configuracion
 del negocio y vive fuera del Core (Google Sheets, RNF10), asi que nunca se llama
-al servicio real. Ver docs/testing-strategy.md (Fase 1) y la regla 10 de
-docs/architecture.md.
+al servicio real. Ver docs/desarrollo/testing.md (Fase 1) y la regla 10 de
+docs/desarrollo/arquitectura.md.
 
 Los mensajes de la especificacion se afirman como literales propios de este
 archivo, no importados del Core: si importara las constantes de produccion, el

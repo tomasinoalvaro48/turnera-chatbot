@@ -2,7 +2,7 @@
 
 Verifican que `build_app` arme un grafo coherente: los casos de uso comparten los mismos
 adapters, asi que lo que registra uno lo ve el otro. No prueban adapters contra servicios
-reales (docs/testing-strategy.md).
+reales (docs/desarrollo/testing.md).
 """
 
 import pytest
@@ -47,7 +47,7 @@ def test_los_casos_de_uso_comparten_los_adapters_del_grafo():
 
 
 # La mensajeria se arma con las variables del ambiente; sin ellas, la app arranca igual y
-# falla recien cuando alguien intenta usar Chatwoot (docs/infraestructura.md, S4a).
+# falla recien cuando alguien intenta usar Chatwoot (docs/implementacion/infraestructura.md, S4a).
 
 
 def test_sin_configuracion_de_chatwoot_el_grafo_arranca_igual(monkeypatch):
@@ -106,7 +106,7 @@ def test_un_pedido_de_turno_llega_hasta_la_mensajeria_y_no_avanza_si_falla(monke
     assert app.state.dependencias.conversaciones.obtener(7) is None
 
 
-# El ruteo por intencion (docs/conversacion.md): "Hola" no pide un turno, va al caso de uso Saludar.
+# El ruteo por intencion (docs/implementacion/conversacion.md): "Hola" no pide un turno, va al caso de uso Saludar.
 
 
 def test_un_saludo_llega_hasta_la_mensajeria(monkeypatch):

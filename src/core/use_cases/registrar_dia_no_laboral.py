@@ -2,7 +2,7 @@
 
 Coordina la entidad DiaNoLaboral con el AgendaPort. El dia no laboral es configuracion
 del negocio y vive fuera del Core (Google Sheets, RNF10); el caso de uso no sabe como se
-persiste ni que se serializa (docs/architecture.md, reglas 6 y 10).
+persiste ni que se serializa (docs/desarrollo/arquitectura.md, reglas 6 y 10).
 
 No depende del ClockPort a proposito: RN04 dice que cualquier fecha es valida, incluso
 una pasada, asi que este caso de uso no necesita saber que dia es hoy.

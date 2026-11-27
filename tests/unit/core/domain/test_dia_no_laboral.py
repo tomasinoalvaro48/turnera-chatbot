@@ -1,11 +1,11 @@
 """Tests unitarios de la entidad de dominio DiaNoLaboral.
 
 Derivados del primer escenario de /features/registrar-dia-no-laboral.feature y del
-diccionario de datos de docs/requirements.md (dia_no_laboral = fecha + motivo).
+docs/negocio/diccionario.md (dia_no_laboral = fecha + motivo).
 
 RN04 y RN06 definen lo que esta entidad *no* hace: no se valida contra el momento
 actual (RN03 rige solo para turnos) ni contra las jornadas de trabajo. Dominio puro:
-sin puertos, sin reloj, sin adapters (docs/architecture.md, reglas 5, 6 y 12).
+sin puertos, sin reloj, sin adapters (docs/desarrollo/arquitectura.md, reglas 5, 6 y 12).
 """
 
 from configuracion_global.dias_no_laborales import una_fecha, un_dia_no_laboral

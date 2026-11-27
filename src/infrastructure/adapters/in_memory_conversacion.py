@@ -3,7 +3,7 @@
 Para desarrollo local y tests: la app arranca sin infraestructura externa, igual que
 `in_memory_agenda.py` y `in_memory_calendar.py`. El contexto vive en el proceso, asi que se pierde
 al reiniciar y no sirve para produccion: el adapter definitivo (propiedades custom de Chatwoot o un
-store propio) se decide en docs/conversacion.md.
+store propio) se decide en docs/implementacion/conversacion.md.
 """
 
 from core.domain.conversacion import Conversacion

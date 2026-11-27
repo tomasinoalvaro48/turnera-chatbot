@@ -1,8 +1,8 @@
 """Test de integracion del adaptador entre el webhook y el caso de uso de conversacion.
 
-Fase 2 de docs/testing-strategy.md: se mockea el caso de uso y se prueba solo la traduccion del DTO
+Fase 2 de docs/desarrollo/testing.md: se mockea el caso de uso y se prueba solo la traduccion del DTO
 a la llamada del Core. El Core no puede conocer `MensajeEntrante`, que es un DTO de la API
-(regla 9 de docs/architecture.md); este adaptador es el que cruza esa frontera.
+(regla 9 de docs/desarrollo/arquitectura.md); este adaptador es el que cruza esa frontera.
 """
 
 from infrastructure.api.dtos import MensajeEntrante

@@ -1,7 +1,7 @@
 """Dobles de prueba de los puertos.
 
 En memoria y sin llamadas externas: el Core se testea sin tocar Google Calendar,
-Chatwoot ni el reloj del sistema (docs/testing-strategy.md, Fase 1).
+Chatwoot ni el reloj del sistema (docs/desarrollo/testing.md, Fase 1).
 """
 
 
@@ -76,7 +76,7 @@ class FakeInterpretador:
     """Doble de prueba del interpretador: devuelve la intencion que el test le pide por texto.
 
     El interprete real traduce texto libre y tiene sus propios tests; aca se lo reemplaza para
-    probar la maquina de estados del caso de uso (docs/conversacion.md).
+    probar la maquina de estados del caso de uso (docs/implementacion/conversacion.md).
     """
 
     def __init__(self, intenciones=None):

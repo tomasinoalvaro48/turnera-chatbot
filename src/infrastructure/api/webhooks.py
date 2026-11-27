@@ -1,13 +1,13 @@
 """Controlador del webhook de Chatwoot (RNF01).
 
 Solo traduce: verifica la firma, valida el payload, extrae el mensaje y lo delega (regla 7 de
-docs/architecture.md). No decide que hacer con el mensaje: eso es la logica de conversacion,
+docs/desarrollo/arquitectura.md). No decide que hacer con el mensaje: eso es la logica de conversacion,
 que todavia no existe (RNF02 y RNF03, rebanada S4b).
 
-La firma sigue el contrato de docs/chatwoot.md y se verifico contra Chatwoot v4.17.1.
+La firma sigue el contrato de docs/implementacion/chatwoot.md y se verifico contra Chatwoot v4.17.1.
 
 Se registra por consola lo que llega y lo que se rechaza: es lo que permite verificar la
-integracion contra la instancia de `chatwoot-selfhost` (docs/infraestructura.md).
+integracion contra la instancia de `chatwoot-selfhost` (docs/implementacion/infraestructura.md).
 """
 
 import logging
@@ -58,7 +58,7 @@ async def payload_verificado(request: Request) -> PayloadDeChatwoot:
     que un payload invalido sin firma valida se rechaza con 401 y no con 422.
     """
     cuerpo = await request.body()
-    # El payload crudo sirve para contrastar el DTO contra una instancia real (docs/chatwoot.md,
+    # El payload crudo sirve para contrastar el DTO contra una instancia real (docs/implementacion/chatwoot.md,
     # "Contrastar el DTO con un payload real"). Es dato personal del cliente: va en DEBUG.
     logger.debug("Payload crudo de Chatwoot: %s", cuerpo.decode("utf-8", errors="replace"))
 

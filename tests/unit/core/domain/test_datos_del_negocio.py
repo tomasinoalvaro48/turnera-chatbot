@@ -3,7 +3,7 @@
 Derivados de features/conversacion/saludo.feature y del diseno de la issue #42.
 
 DatosDelNegocio es un value object puro: sin persistencia, sin serializacion y sin saber de
-Google Sheets (docs/architecture.md, reglas 5 y 12). El saludo lo necesita para presentarse
+Google Sheets (docs/desarrollo/arquitectura.md, reglas 5 y 12). El saludo lo necesita para presentarse
 con el nombre del Dueno.
 """
 

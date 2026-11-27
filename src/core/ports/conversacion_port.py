@@ -1,8 +1,8 @@
 """Puerto de persistencia del contexto de la conversacion.
 
-Declara *que* necesita el Core (RNF03), no *como* se hace (docs/architecture.md, regla 3). El
+Declara *que* necesita el Core (RNF03), no *como* se hace (docs/desarrollo/arquitectura.md, regla 3). El
 adapter concreto se inyecta en `main.py`: en memoria para desarrollo y tests, y el definitivo
-(propiedades custom de Chatwoot o un store propio) cuando se decida (docs/conversacion.md).
+(propiedades custom de Chatwoot o un store propio) cuando se decida (docs/implementacion/conversacion.md).
 """
 
 from typing import Protocol

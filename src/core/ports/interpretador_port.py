@@ -1,8 +1,8 @@
 """Puerto de interpretacion del texto del cliente.
 
-Declara *que* necesita el Core (RNF02), no *como* se hace (docs/architecture.md, regla 3). El
+Declara *que* necesita el Core (RNF02), no *como* se hace (docs/desarrollo/arquitectura.md, regla 3). El
 adapter de reglas y, mas adelante, el adapter del LLM implementan este mismo contrato, asi que el
-Core no cambia cuando cambia el interprete (docs/conversacion.md).
+Core no cambia cuando cambia el interprete (docs/implementacion/conversacion.md).
 
 El interprete solo propone: devuelve la intencion que cree leer, nunca decide disponibilidad, nunca
 escribe en Calendar y nunca avanza el estado de la conversacion.

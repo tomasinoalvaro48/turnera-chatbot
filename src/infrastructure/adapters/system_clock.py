@@ -1,6 +1,6 @@
 """Adapter de ClockPort: el reloj del sistema en la zona del negocio.
 
-La zona llega por constructor desde `main.py` (regla 12 de docs/architecture.md): este
+La zona llega por constructor desde `main.py` (regla 12 de docs/desarrollo/arquitectura.md): este
 adapter no lee variables de entorno ni sabe de donde salen.
 """
 

@@ -1,6 +1,6 @@
 """Adapter de desarrollo del AgendaPort, en memoria.
 
-Existe para poder levantar la app sin credenciales de Google (docs/infraestructura.md,
+Existe para poder levantar la app sin credenciales de Google (docs/implementacion/infraestructura.md,
 rebanada S1). En S3 lo reemplaza `google_sheets.py`. Los tests del Core no lo usan: ellos
 tienen sus propios dobles en `tests/configuracion_global`.
 """

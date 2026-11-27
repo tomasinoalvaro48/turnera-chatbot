@@ -3,7 +3,7 @@
 Contiene las jornadas laborales del Dueno y los dias no laborales, y valida que una
 jornada nueva no pise a las existentes (RNF11) y que una fecha no se marque dos veces
 como no laboral (RN06). Python puro: sin persistencia, sin adapters ni serializacion
-(docs/architecture.md, reglas 5 y 6).
+(docs/desarrollo/arquitectura.md, reglas 5 y 6).
 """
 
 from dataclasses import dataclass

@@ -6,7 +6,7 @@ son datos del negocio y no la configuracion de jornadas (issue #42).
 
 El texto es contenido del negocio y vive aca, no en el adapter de mensajeria. El caso de uso no
 consulta disponibilidad ni toca el calendario: solo responde y deja el contexto listo para la
-proxima intencion (docs/conversacion.md).
+proxima intencion (docs/implementacion/conversacion.md).
 """
 
 from datetime import datetime
