@@ -1,11 +1,11 @@
 """Caso de uso PedirTurno.
 
 Entrada del flujo de conversacion: interpreta el mensaje del cliente, avanza el contexto de la
-charla y responde (RNF02 y RNF03 de docs/requirements.md).
+charla y responde (RNF02 y RNF03 de docs/negocio/requerimientos.md).
 
 Compone `InformarTurnos` en vez de reimplementar la disponibilidad: las reglas de turnos tienen una
 sola fuente de verdad en el Core y el contexto de la conversacion no sabe de reglas
-(docs/conversacion.md). Por eso una fecha marcada no laboral, fuera de jornada o ya pasada se
+(docs/implementacion/conversacion.md). Por eso una fecha marcada no laboral, fuera de jornada o ya pasada se
 informan con el mensaje de su causa, sin que este caso de uso las evalue.
 
 Los textos de las respuestas son contenido del negocio y viven aca, no en el adapter de mensajeria.

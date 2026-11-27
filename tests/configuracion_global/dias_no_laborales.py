@@ -2,7 +2,7 @@
 
 Los ejemplos del .feature de registrar-dia-no-laboral usan fechas concretas
 (25/12/2026, 10/10/2026, 11/10/2026, 13/11/2026) y el motivo es opcional
-(RN05 de docs/requirements.md): por eso `un_dia_no_laboral` acepta motivo vacio.
+(RN05 de docs/negocio/reglas-de-negocio.md): por eso `un_dia_no_laboral` acepta motivo vacio.
 """
 
 from datetime import date

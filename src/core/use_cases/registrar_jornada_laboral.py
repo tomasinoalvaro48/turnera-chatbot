@@ -2,7 +2,7 @@
 
 Coordina la entidad Agenda con el AgendaPort. La jornada es configuracion del
 negocio y vive fuera del Core (Google Sheets, RNF10); el caso de uso no sabe como
-se persiste ni que se serializa (docs/architecture.md, reglas 6 y 10).
+se persiste ni que se serializa (docs/desarrollo/arquitectura.md, reglas 6 y 10).
 """
 
 from core.domain.jornada_laboral import JornadaLaboral

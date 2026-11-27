@@ -7,7 +7,7 @@ Cómo se conecta el Core con el mundo exterior: adapters, API, composition root,
 - `src/core/` — dominio, puertos y casos de uso. **No cambia** en este hito y sigue con TDD y SBE.
 - `src/infrastructure/adapters/` — un archivo por integración externa, implementando el Port que le corresponde.
 - `src/infrastructure/api/` — FastAPI: DTOs (Pydantic) y controladores.
-- `src/main.py` — composition root: el único lugar que lee configuración y construye adapters concretos (regla 8 de [architecture.md](./architecture.md)).
+- `src/main.py` — composition root: el único lugar que lee configuración y construye adapters concretos (regla 8 de [arquitectura.md](../desarrollo/arquitectura.md)).
 
 Siguen valiendo las reglas ya escritas: el Core no importa infraestructura, los adapters traducen las excepciones externas (regla 11), los DTOs de la API no son entidades del dominio (regla 9) y el Core nunca lee variables de entorno (regla 12).
 
@@ -26,17 +26,17 @@ Los adapters `in_memory_*` existen para poder levantar y probar la app sin crede
 
 `ConversacionPort` e `InterpretadorDeMensajes` son los puertos de la conversación (RNF02 y RNF03):
 el primero guarda el paso de la charla, el segundo traduce el texto del cliente, y los dos viven en
-el Core con su adapter concreto inyectado desde `main.py` (docs/conversacion.md).
+el Core con su adapter concreto inyectado desde `main.py` (docs/implementacion/conversacion.md).
 
 ### Nombres alineados
 
-[architecture.md](./architecture.md) nombraba `config_port.py` y `messaging_port.py`; el código tiene `agenda_port.py` y `clock_port.py`. Se adopta el nombre del código: **`AgendaPort` es el puerto de la configuración del negocio** (Google Sheets), y `ClockPort` es el reloj.
+[arquitectura.md](../desarrollo/arquitectura.md) nombraba `config_port.py` y `messaging_port.py`; el código tiene `agenda_port.py` y `clock_port.py`. Se adopta el nombre del código: **`AgendaPort` es el puerto de la configuración del negocio** (Google Sheets), y `ClockPort` es el reloj.
 
 Convención de nombres: los módulos de Core van en español (`franja_horaria.py`, `registrar_turno.py`); los puertos y los adapters llevan el nombre de la integración en inglés (`calendar_port.py`, `chatwoot.py`, `system_clock.py`).
 
 ## Configuración y secretos
 
-- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `docs/env.template` documenta **nombres**, nunca valores, y lo mantiene el agente (ver [env-var.md](./env-var.md)).
+- Las variables viven en `.env`, que no se versiona (ya está en `.gitignore`). `docs/env.template` documenta **nombres**, nunca valores, y lo mantiene el agente (ver [env-var.md](../desarrollo/env-var.md)).
 - **El único que lee `.env` es `src/main.py`**: carga el archivo, resuelve las dependencias y las inyecta ya construidas. Ningún adapter lee el ambiente por su cuenta y el Core no sabe que existen variables de entorno.
 - La carga se hace con `python-dotenv` (`load_dotenv()` en `main.py`), que es la forma estándar (12-factor) y la que `uvicorn` espera.
 - Si falta alguna variable de Chatwoot, la app arranca igual con una mensajería que falla recién al usarse (`MensajeriaSinConfigurar` en `main.py`): el desarrollo local y los tests no dependen del token.
@@ -78,7 +78,7 @@ cada llamada saliente con su código de respuesta.
 La lógica de conversación (RNF02, RNF03: intención y contexto de la charla) es Core y está en curso
 con la especificación del Dueño: el endpoint delega en `ProcesadorDeConversacion`, que traduce el DTO
 a la llamada de `PedirTurno` y responde `202`. El vocabulario del intérprete de reglas crece con
-cada `.feature` de `/features/conversacion` (docs/conversacion.md).
+cada `.feature` de `/features/conversacion` (docs/implementacion/conversacion.md).
 
 `GET /health` existe para verificar el arranque y el wiring.
 
@@ -86,7 +86,7 @@ Los DTOs de la API viven en `dtos.py` y se mapean explícitamente contra el Core
 
 ## Política de pruebas
 
-- **API (integración, Fase 2 de [testing-strategy.md](./testing-strategy.md)):** se mockea el caso de uso o el colaborador inyectado y se prueba el mapeo DTO ↔ Core y los códigos de respuesta (payload inválido, evento aceptado) con el `TestClient` de FastAPI.
+- **API (integración, Fase 2 de [testing.md](../desarrollo/testing.md)):** se mockea el caso de uso o el colaborador inyectado y se prueba el mapeo DTO ↔ Core y los códigos de respuesta (payload inválido, evento aceptado) con el `TestClient` de FastAPI.
 - **Adapters (excluidos):** no se prueban contra servicios reales. La traducción de excepciones de la regla 11 sí se prueba, con un cliente falso inyectado.
 - **Core:** sin cambios; TDD y SBE como hasta ahora.
 
@@ -102,7 +102,7 @@ Las versiones nuevas se declaran fijadas (`==`), como `tzdata` y `pytest`: el en
 
 | # | Rebanada | Estado |
 | --- | --- | --- |
-| S0 | Este documento y la alineación de `architecture.md` y `env-var.md` | mergeado (PR #23) |
+| S0 | Este documento y la alineación de `arquitectura.md` y `env-var.md` | mergeado (PR #23) |
 | S1 | `main.py`, API (webhook y health), `ClockPort`, adapters en memoria y tests de integración | mergeado (PR #27) |
 | S4a | `MessagingPort` y adapter de Chatwoot (responder por RNF06 y derivar a humano por RNF07) | mergeado (PR #29) |
 | S2 | Adapter de Google Calendar (`CalendarPort`) | siguiente |

@@ -1,6 +1,6 @@
 """Tests de la traduccion de errores del adapter de Chatwoot (regla 11).
 
-docs/testing-strategy.md deja los adapters afuera de las pruebas: lo unico que se prueba
+docs/desarrollo/testing.md deja los adapters afuera de las pruebas: lo unico que se prueba
 es que las fallas de httpx salgan del adapter como `MensajeriaNoDisponibleError`, con un
 cliente falso inyectado (`httpx.MockTransport`), sin red. La forma exacta de los pedidos
 no se testea aca; se verifica contra un Chatwoot real cuando el Dueño configure el token.

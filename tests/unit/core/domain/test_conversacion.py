@@ -2,10 +2,10 @@
 
 El vocabulario de estados es contrato con la especificacion: los nombres de `EstadoConversacion` son
 los que nombran los `.feature` de /features/conversacion, y los casos de uso los leen para saber en que
-paso va la charla (RNF03 y docs/conversacion.md).
+paso va la charla (RNF03 y docs/implementacion/conversacion.md).
 
 Un paso nuevo del flujo entra por aca antes de que lo use un caso de uso: el estado nace junto al
-`.feature` que lo nombra. Dominio puro: sin puertos, sin reloj y sin persistencia (docs/architecture.md,
+`.feature` que lo nombra. Dominio puro: sin puertos, sin reloj y sin persistencia (docs/desarrollo/arquitectura.md,
 reglas 5, 6 y 12).
 """
 

@@ -5,7 +5,7 @@ porque la conversacion necesita saber que franja abarca el horario elegido (la d
 la jornada, no el cliente) para poder registrar el turno despues, y porque `HorariosDisponibles`
 responde otra cosa: que horarios estan libres, no cuanto dura cada uno.
 
-Python puro: sin puertos, sin reloj y sin persistencia (docs/architecture.md, reglas 5, 6 y 12).
+Python puro: sin puertos, sin reloj y sin persistencia (docs/desarrollo/arquitectura.md, reglas 5, 6 y 12).
 """
 
 from dataclasses import dataclass

@@ -3,13 +3,13 @@
 Calcula los horarios libres de una o mas fechas a partir de la jornada del Dueno
 (AgendaPort) y de los turnos ya ocupados (CalendarPort). No hace requests HTTP, no
 parsea JSON de terceros y no sabe como se persisten los turnos ni la configuracion
-(docs/architecture.md, reglas 6 y 10).
+(docs/desarrollo/arquitectura.md, reglas 6 y 10).
 
 Los horarios de hoy que ya arrancaron no se ofrecen (RN10): el momento actual lo aporta un
 ClockPort inyectado, igual que en RegistrarTurno (RN03), para que el cliente no pueda elegir un
 horario que el registro va a rechazar.
 
-RF12 (docs/requirements.md): el cliente pide uno o mas dias y recibe la disponibilidad.
+RF12 (docs/negocio/requerimientos.md): el cliente pide uno o mas dias y recibe la disponibilidad.
 Las causas por las que una fecha no tiene disponibilidad se informan por separado y con
 mensajes propios (RN07): la fecha esta marcada como no laboral en la Agenda
 (`DiaMarcadoNoLaboral`) o no pertenece a ninguna jornada del Dueno

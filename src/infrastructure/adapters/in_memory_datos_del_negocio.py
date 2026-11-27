@@ -1,6 +1,6 @@
 """Adapter en memoria de los datos del negocio.
 
-Existe para poder levantar la app sin credenciales de Google Sheets (docs/infraestructura.md,
+Existe para poder levantar la app sin credenciales de Google Sheets (docs/implementacion/infraestructura.md,
 mismo criterio que `InMemoryAgenda`). En S3 lo reemplaza el adapter de Sheets, que sirve este
 puerto y `AgendaPort` a la vez (issue #42).
 """

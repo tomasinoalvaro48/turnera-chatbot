@@ -2,11 +2,11 @@
 
 Derivados de los escenarios GIVEN-WHEN-THEN de /features/registrar-turno.feature y de
 /features/validar-registrar-turno-dia-no-laborable.feature, y de las reglas de negocio
-RN01, RN02, RN03 y RN09 (docs/requirements.md).
+RN01, RN02, RN03 y RN09 (docs/negocio/reglas-de-negocio.md).
 
 El caso de uso se prueba con fakes del CalendarPort, del ClockPort y del AgendaPort:
 nunca se llama a Google Calendar, a Chatwoot ni al reloj del sistema. Ver
-docs/testing-strategy.md (Fase 1) y la regla 10 de docs/architecture.md.
+docs/desarrollo/testing.md (Fase 1) y la regla 10 de docs/desarrollo/arquitectura.md.
 
 Los mensajes de la especificacion se afirman como literales propios de este
 archivo, no importados del Core: si importara las constantes de produccion, el
@@ -70,7 +70,7 @@ def test_falla_cuando_el_horario_ya_esta_ocupado_y_no_registra_nada():
     assert calendar.turnos_guardados == []
 
 
-# RN01 (docs/requirements.md): 15:30-16:00 y 16:00-16:30 son dos turnos validos.
+# RN01 (docs/negocio/reglas-de-negocio.md): 15:30-16:00 y 16:00-16:30 son dos turnos validos.
 
 
 def test_registra_un_turno_consecutivo_a_otro_ya_confirmado():
@@ -85,7 +85,7 @@ def test_registra_un_turno_consecutivo_a_otro_ya_confirmado():
 
 
 # Escenario: El cliente intenta registrar un turno que se superpone con uno que
-# cruza la medianoche (RN02, docs/requirements.md).
+# cruza la medianoche (RN02, docs/negocio/reglas-de-negocio.md).
 
 
 def test_falla_cuando_un_turno_del_dia_anterior_cruza_la_medianoche():
@@ -128,7 +128,7 @@ def test_registra_un_turno_de_madrugada_que_arranca_cuando_termina_el_nocturno()
 
 
 # Escenario: El cliente intenta registrar un turno con fecha anterior a hoy
-# (RN03 y RF06, docs/requirements.md).
+# (RN03 y RF06, docs/negocio/reglas-de-negocio.md y docs/negocio/requerimientos.md).
 
 
 def test_falla_cuando_la_fecha_del_turno_es_anterior_a_hoy():
@@ -197,7 +197,7 @@ def test_falla_cuando_la_fecha_esta_marcada_como_dia_no_laboral():
     assert calendar.turnos_guardados == []
 
 
-# RN09 (docs/requirements.md): el dia no laboral se valida primero, asi que gana sobre
+# RN09 (docs/negocio/reglas-de-negocio.md): el dia no laboral se valida primero, asi que gana sobre
 # las demas reglas de negocio.
 
 

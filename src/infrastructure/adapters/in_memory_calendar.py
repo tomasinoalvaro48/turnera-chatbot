@@ -1,6 +1,6 @@
 """Adapter de desarrollo del CalendarPort, en memoria.
 
-Existe para poder levantar la app sin credenciales de Google (docs/infraestructura.md,
+Existe para poder levantar la app sin credenciales de Google (docs/implementacion/infraestructura.md,
 rebanada S1). En S2 lo reemplaza `google_calendar.py`.
 """
 

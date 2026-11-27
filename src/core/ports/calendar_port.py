@@ -1,6 +1,6 @@
 """Puerto de persistencia de turnos en calendario.
 
-Declara *que* necesita el Core, no *como* se hace (docs/architecture.md, regla 3).
+Declara *que* necesita el Core, no *como* se hace (docs/desarrollo/arquitectura.md, regla 3).
 El adapter concreto (Google Calendar) se inyecta en main.py.
 """
 

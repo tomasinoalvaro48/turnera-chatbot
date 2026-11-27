@@ -1,6 +1,6 @@
 """Puerto de los datos del negocio (RNF10, issue #42).
 
-Declara *que* necesita el Core, no *como* se hace (docs/architecture.md, regla 3). Es un puerto
+Declara *que* necesita el Core, no *como* se hace (docs/desarrollo/arquitectura.md, regla 3). Es un puerto
 propio y angosto (interface segregation): la conversacion necesita los datos del negocio, no la
 Agenda entera, asi que `AgendaPort` y sus casos de uso quedan como estan.
 

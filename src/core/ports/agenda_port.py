@@ -1,6 +1,6 @@
 """Puerto de persistencia de la Agenda del negocio.
 
-Declara *que* necesita el Core, no *como* se hace (docs/architecture.md, regla 3).
+Declara *que* necesita el Core, no *como* se hace (docs/desarrollo/arquitectura.md, regla 3).
 El adapter concreto (Google Sheets, RNF10) se inyecta en main.py.
 """
 

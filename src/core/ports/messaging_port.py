@@ -1,6 +1,6 @@
 """Puerto de mensajeria con el cliente.
 
-Declara *que* necesita el Core, no *como* se hace (docs/architecture.md, regla 3). El
+Declara *que* necesita el Core, no *como* se hace (docs/desarrollo/arquitectura.md, regla 3). El
 adapter concreto (Chatwoot) se inyecta en `main.py`.
 
 El aviso al cliente cuando el bot no entiende la peticion es un `enviar_mensaje` aparte:

@@ -2,7 +2,7 @@
 
 Coordina la entidad Turno con el CalendarPort y con la configuracion del negocio
 (AgendaPort). No hace requests HTTP, no parsea JSON de terceros y no sabe nada de
-Google Calendar ni de Google Sheets (docs/architecture.md, reglas 6 y 10).
+Google Calendar ni de Google Sheets (docs/desarrollo/arquitectura.md, reglas 6 y 10).
 """
 
 from datetime import timedelta

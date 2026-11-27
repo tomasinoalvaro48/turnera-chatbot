@@ -6,7 +6,7 @@ consultar-disponibilidad.feature) y el bot responde los horarios de cada una. Co
 ninguna regla.
 
 No avanza un borrador ni pide confirmacion: es una consulta. Deja el contexto en
-`esperando_intencion`, listo para el proximo mensaje (docs/conversacion.md).
+`esperando_intencion`, listo para el proximo mensaje (docs/implementacion/conversacion.md).
 """
 
 from datetime import date, datetime

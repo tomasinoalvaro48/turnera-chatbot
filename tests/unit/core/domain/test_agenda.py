@@ -1,13 +1,13 @@
 """Tests unitarios de la entidad Agenda.
 
 Las franjas no viven aisladas: la Agenda es la entidad contenedora que reune las
-jornadas del Dueno y los dias no laborales (RNF11 de docs/requirements.md). Valida
+jornadas del Dueno y los dias no laborales (RNF11 de docs/negocio/requerimientos.md). Valida
 que una jornada nueva no pise a una ya registrada y que una fecha no se marque dos
 veces como no laboral.
 
 Derivados del tercer escenario de /features/registrar-jornada-laboral.feature, de los
 escenarios de /features/registrar-dia-no-laboral.feature y de las reglas RNF11, RN04,
-RN05 y RN06 (docs/requirements.md).
+RN05 y RN06 (docs/negocio/requerimientos.md y docs/negocio/reglas-de-negocio.md).
 """
 
 import pytest

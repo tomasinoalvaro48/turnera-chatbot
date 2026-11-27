@@ -1,6 +1,6 @@
 """Adapter de MessagingPort sobre la API REST de Chatwoot.
 
-Endpoints verificados contra el swagger de Chatwoot (ver docs/infraestructura.md):
+Endpoints verificados contra el swagger de Chatwoot (ver docs/implementacion/infraestructura.md):
 
 - `POST /api/v1/accounts/{cuenta}/conversations/{id}/messages` (RNF06), con el cuerpo
   `{"content": ..., "message_type": "outgoing"}`.
@@ -10,11 +10,11 @@ Endpoints verificados contra el swagger de Chatwoot (ver docs/infraestructura.md
 - El token viaja en el header `api_access_token`.
 
 Las fallas de httpx se traducen a `MensajeriaNoDisponibleError` (regla 11 de
-docs/architecture.md): el Core nunca ve excepciones de la libreria. El cliente HTTP se
+docs/desarrollo/arquitectura.md): el Core nunca ve excepciones de la libreria. El cliente HTTP se
 puede inyectar, y los tests le pasan uno con `MockTransport`.
 
 Se registra cada llamada saliente por consola, para verificar la integracion contra la instancia de
-`chatwoot-selfhost` (docs/infraestructura.md). El token nunca se registra.
+`chatwoot-selfhost` (docs/implementacion/infraestructura.md). El token nunca se registra.
 """
 
 import logging

@@ -1,7 +1,7 @@
 """Entidad de dominio Turno.
 
 Python puro: sin dependencias de infraestructura, sin metodos de persistencia ni
-de serializacion (docs/architecture.md, reglas 5 y 6).
+de serializacion (docs/desarrollo/arquitectura.md, reglas 5 y 6).
 """
 
 from dataclasses import dataclass
@@ -45,7 +45,7 @@ class Turno:
     def se_solapa_con(self, otro: "Turno") -> bool:
         """Indica si las franjas horarias se pisan.
 
-        RN01 (docs/requirements.md): la franja es un intervalo semiabierto
+        RN01 (docs/negocio/reglas-de-negocio.md): la franja es un intervalo semiabierto
         `[hora_inicio, hora_fin)`, asi que un turno que termina justo cuando
         otro empieza no se considera superpuesto.
         """

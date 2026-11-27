@@ -2,7 +2,7 @@
 
 Lo que el Dueno configura y la conversacion necesita para presentarse: el nombre del negocio,
 el nombre del Dueno, la ubicacion y los precios de los turnos. Python puro: sin persistencia,
-sin serializacion y sin saber de Google Sheets (docs/architecture.md, reglas 5 y 12).
+sin serializacion y sin saber de Google Sheets (docs/desarrollo/arquitectura.md, reglas 5 y 12).
 
 Vive detras de `DatosDelNegocioPort`. El adapter real de Sheets lo va a servir junto con la
 Agenda (issue #42); hasta entonces hay un adapter en memoria para desarrollo y tests.

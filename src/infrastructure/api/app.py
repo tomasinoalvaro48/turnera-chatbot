@@ -1,7 +1,7 @@
 """App de FastAPI: arma los controladores y expone el colaborador inyectado.
 
 `create_app` recibe el procesador de mensajes y el secret del webhook en vez de buscarlos:
-los tests inyectan valores falsos y el composition root los reales (docs/infraestructura.md).
+los tests inyectan valores falsos y el composition root los reales (docs/implementacion/infraestructura.md).
 El secret es con lo que se verifica la firma de los webhooks de Chatwoot (RNF01).
 """
 
